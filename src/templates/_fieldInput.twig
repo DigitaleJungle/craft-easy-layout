@@ -1,0 +1,143 @@
+{# templates/easy-layout/_fieldInput.twig #}
+{% import '_includes/forms.twig' as forms %}
+{% set entryTypes = config.entryTypes %}
+{% set singleType  = entryTypes|length == 1 %}
+
+{# -------------------------------------------------------------------------
+   Hidden JSON store – JS keeps this in-sync via EasyLayoutInput.sync()
+--------------------------------------------------------------------------- #}
+<input type="hidden"
+       name="{{ config.inputName }}"
+       value="{{ config.blocks|json_encode }}"
+       data-el-storage>
+
+{# -------------------------------------------------------------------------
+   MOUNT AREA – always present; JS adds/removes child nodes within it
+--------------------------------------------------------------------------- #}
+<div id="{{ mountId }}" class="easy-layout-field grid-stack field-grid" data-el-mount>
+  {% if config.blocks is empty %}
+    <div class="pane no-border zilch small empty-flag">
+      {{ 'Nothing yet.'|t('app') }}
+    </div>
+  {% else %}
+    {# Optional: server-render existing blocks so they show up before JS kicks in #}
+    {% for block in config.blocks %}
+      <div class="grid-stack-item"
+           data-el-id="{{ block.id }}"
+           data-gs-x="{{ block.grid.x }}"
+           data-gs-y="{{ block.grid.y }}"
+           data-gs-width="{{ block.grid.w }}"
+           data-gs-height="{{ block.grid.h }}">
+        <div class="grid-stack-item-content">
+          {{ block.title ?? 'Untitled' }}
+        </div>
+      </div>
+    {% endfor %}
+  {% endif %}
+</div>
+
+{# -------------------------------------------------------------------------
+   “Add” button(s)
+--------------------------------------------------------------------------- #}
+<div class="buttons">
+  {% if singleType %}
+    {{ forms.button({
+      label:  config.btnLabel,
+      class:  ['dashed', 'add', 'icon', 'wrap'],
+      spinner: true,
+      attributes: {
+        data: { 'type-id': entryTypes|first.id },
+        aria: {
+          label: entryTypes|first.name,
+          describedby: mountId ~ '-label',
+        },
+      },
+    }) }}
+  {% else %}
+    {{ disclosureMenu(
+      entryTypes|map(t => {
+        icon:  t.icon,
+        color: t.color,
+        label: t.name,
+        value: t.id,
+        attributes: {  
+          data: { 'type-id': t.id } },
+          aria: {
+            label: entryTypes|first.name,
+            describedby: mountId ~ '-label',
+          },
+      }),
+      {
+        buttonLabel:   config.btnLabel,
+        buttonSpinner: true,
+        buttonAttributes: { class: ['dashed', 'add', 'icon'] },
+      }
+    ) }}
+  {% endif %}
+</div>
+<script>
+(() => {
+  // Keep a reference to the original factory
+  const origCE = Craft.createElementEditor;
+
+  // Override it
+  Craft.createElementEditor = function(elementType, elemOrSettings, maybeSettings) {
+    // Normalize arguments:
+    // - two-arg form: (elementType, settings)
+    // - three-arg form: (elementType, element, settings)
+    let elementArg = null;
+    let settings   = {};
+
+    if (maybeSettings === undefined && $.isPlainObject(elemOrSettings)) {
+      // createElementEditor('craft\\elements\\Entry', { … })
+      settings   = elemOrSettings;
+    } else {
+      // createElementEditor('craft\\elements\\Entry', element, { … })
+      elementArg = elemOrSettings;
+      settings   = maybeSettings || {};
+    }
+
+    // Ensure the elementType is set
+    settings.elementType = elementType;
+
+    // LOG the raw settings so you can inspect them
+    console.groupCollapsed('⚙️ createElementEditor settings');
+    console.log('elementType:', elementType);
+    console.log('settings:', settings);
+    console.groupEnd();
+
+    // FORCE the “create” path (this will make it POST JSON to elements/create)
+    settings.action = 'create';
+
+    // Call the original factory _with_ our modified settings
+    return origCE.call(Craft, elementType, elementArg, settings);
+  };
+
+  // === Your hard-coded test handler ===
+
+  const fieldId = 6;    // your Easy Layout field’s ID (number)
+  const ownerId = 1;    // parent entry’s ID (must already exist)
+  const siteId  = 1;    // current site ID
+
+  // Simple click‐handler
+  document.querySelectorAll('[data-type-id]').forEach(btn => {
+    btn.addEventListener('click', ev => {
+      const raw   = ev.currentTarget.dataset.typeId;
+      const typeId = parseInt(raw, 10);   // convert from string → number
+
+      console.log('Clicked entry-type ID:', typeId, typeof typeId);
+
+      // This will now go to elements/create with a JSON payload
+      Craft.createElementEditor('craft\\elements\\Entry', {
+        fieldId: fieldId,
+        ownerId: ownerId,
+        siteId:  siteId,
+        typeId:  typeId,
+        onSave: resp => console.log('✅ Nested entry created!', resp.element),
+      });
+    });
+  });
+})();
+</script>
+
+

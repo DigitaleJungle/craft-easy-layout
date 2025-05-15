@@ -1,0 +1,43 @@
+{
+  "name": "digitale-jungle/craft-easy-layout",
+  "description": "Custom field to easily create layouts",
+  "type": "craft-plugin",
+  "license": "proprietary",
+  "support": {
+    "email": "david@digitalejungle.be"
+  },
+  "require": {
+    "php": ">=8.2",
+    "craftcms/cms": "^5.0.0"
+  },
+  "require-dev": {
+    "craftcms/ecs": "dev-main",
+    "craftcms/phpstan": "dev-main"
+  },
+  "autoload": {
+    "psr-4": {
+      "digitalejungle\\crafteasylayout\\": "src/"
+    }
+  },
+  "extra": {
+    "handle": "easy-layout",
+    "name": "Easy Layout",
+    "developer": "Digitale Jungle",
+    "documentationUrl": ""
+  },
+  "scripts": {
+    "check-cs": "ecs check --ansi",
+    "fix-cs": "ecs check --ansi --fix",
+    "phpstan": "phpstan --memory-limit=1G"
+  },
+  "config": {
+    "sort-packages": true,
+    "platform": {
+      "php": "8.2"
+    },
+    "allow-plugins": {
+      "yiisoft/yii2-composer": true,
+      "craftcms/plugin-installer": true
+    }
+  }
+}
