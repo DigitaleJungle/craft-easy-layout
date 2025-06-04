@@ -126,7 +126,7 @@ class Plugin extends BasePlugin
                 }
 
                 $payload = Craft::$app->request->getBodyParam(
-                    $block->getFieldParamNamespace(false)
+                    $block->getFieldParamNamespace()
                 ) ?? [];
 
                 //Craft::dd($payload);

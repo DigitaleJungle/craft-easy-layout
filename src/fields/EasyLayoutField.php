@@ -5,6 +5,7 @@ use Craft;
 use craft\fields\Matrix;
 use craft\helpers\Cp;
 use craft\base\ElementInterface;
+use yii\base\InvalidConfigException;
 use digitalejungle\crafteasylayout\assetbundles\EasyLayoutFieldAssetBundle;
 
 class EasyLayoutField extends Matrix
