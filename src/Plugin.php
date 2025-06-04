@@ -106,7 +106,7 @@ class Plugin extends BasePlugin
                         ],
                         View::TEMPLATE_MODE_CP
                     ),
-                    "fields[{$field->handle}][blocks][{$entry->uid}]"
+                    $entry->getFieldParamNamespace()
                 );
             }
         );
@@ -126,7 +126,7 @@ class Plugin extends BasePlugin
                 }
 
                 $payload = Craft::$app->request->getBodyParam(
-                    "fields.{$field->handle}.blocks.{$block->uid}"
+                    $block->getFieldParamNamespace(false)
                 ) ?? [];
 
                 //Craft::dd($payload);
