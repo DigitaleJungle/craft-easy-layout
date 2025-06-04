@@ -4,12 +4,12 @@ namespace digitalejungle\crafteasylayout\assetbundles;
 use craft\web\AssetBundle;
 use craft\web\assets\cp\CpAsset;
 
-class EasyLayoutAsset extends AssetBundle
+class EasyLayoutFieldAssetBundle extends AssetBundle
 {
     public function init()
     {
         $this->sourcePath = __DIR__ . '/../templates';
-        $this->depends    = [CpAsset::class];
+        $this->depends = [CpAsset::class];
 
         $this->css = [
             'https://cdn.jsdelivr.net/npm/gridstack@12.0.0/dist/gridstack.min.css',

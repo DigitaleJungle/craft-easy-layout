@@ -14,56 +14,35 @@ class m250511_173630_create_easy_layout_tables extends Migration
      */
     public function safeUp(): bool
     {
-        // Create the main blocks table
-        $this->createTable('{{%easy_layout_blocks}}', [
-            'id'             => $this->primaryKey(),
-            'fieldId'        => $this->integer()->notNull(),
-            'ownerId'        => $this->integer()->notNull(),
-            'typeId'         => $this->integer()->notNull(),
-            'blockId'        => $this->integer()->notNull(),
-            'sortOrder'      => $this->integer()->notNull()->defaultValue(0),
-            'width'          => $this->smallInteger()->notNull(),
-            'startPosition'  => $this->smallInteger()->notNull(),
-            'dateCreated'    => $this->dateTime()->notNull(),
-            'dateUpdated'    => $this->dateTime()->notNull(),
-            'uid'            => $this->uid(),
+        $this->createTable('{{%easylayout_blocks}}', [
+            'blockId'   => $this->integer()->notNull(),
+            'canonicalId' => $this->integer()->notNull(),
+            'ownerId'   => $this->integer()->notNull(),
+            'start'     => $this->smallInteger()->notNull()->defaultValue(1),
+            'end'       => $this->smallInteger()->notNull()->defaultValue(12),
+            'width'     => $this->smallInteger()->notNull()->defaultValue(12),
+            'offset'    => $this->smallInteger()->notNull()->defaultValue(0),
+            'PRIMARY KEY (blockId)',
         ]);
 
-        // Foreign keys
+        $this->createIndex(null, '{{%easylayout_blocks}}', 'ownerId');
+
         $this->addForeignKey(
             null,
-            '{{%easy_layout_blocks}}',
-            'fieldId',
-            '{{%fields}}',
+            '{{%easylayout_blocks}}',
+            'blockId',
+            '{{%entries}}',
             'id',
             'CASCADE'
         );
-
         $this->addForeignKey(
             null,
-            '{{%easy_layout_blocks}}',
+            '{{%easylayout_blocks}}',
             'ownerId',
             '{{%elements}}',
             'id',
             'CASCADE'
         );
-
-        $this->addForeignKey(
-            null,
-            '{{%easy_layout_blocks}}',
-            'blockId',
-            '{{%elements}}',
-            'id',
-            'CASCADE'
-        );
-
-        // Index on typeId for faster filtering by entry-type
-        $this->createIndex(
-            null,
-            '{{%easy_layout_blocks}}',
-            'typeId'
-        );
-
         return true;
     }
 
@@ -72,7 +51,7 @@ class m250511_173630_create_easy_layout_tables extends Migration
      */
     public function safeDown(): bool
     {
-        $this->dropTable('{{%easy_layout_blocks}}');
+        $this->dropTable('{{%easylayout_blocks}}');
         return true;
     }
 }

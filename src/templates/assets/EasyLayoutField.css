@@ -2,3 +2,7 @@
     min-height: 100px;
     background: aliceblue;
 }
+
+.details .meta.easy-layout-sidebar {
+    background: none !important;
+}

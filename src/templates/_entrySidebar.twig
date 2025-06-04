@@ -1,0 +1,36 @@
+{% import '_includes/forms.twig' as forms %}
+<dl class="meta easy-layout-sidebar">
+    <div class="data">
+        <dt class="heading">Grid</dt>
+        <dd class="value">{{ gridSize }}</dd>
+    </div>
+
+    {{ forms.textField({
+        label:  'Start'|t('easy-layout'),
+        id:     'start',
+        name:   'start',
+        id:     'start-' ~ element.uid,
+        value:  layout.start ?? 1,
+    }) }}
+    {{ forms.textField({
+        label:  'End'|t('easy-layout'),
+        id:     'end',
+        name:   'end',
+        id:     'end-' ~ element.uid,
+        value:  layout.end ?? 1,
+    }) }}
+    {{ forms.textField({
+        label:  'Width'|t('easy-layout'),
+        id:     'width',
+        name:   'width',
+        id:     'width-' ~ element.uid,
+        value:  layout.width ?? 1,
+    }) }}
+    {{ forms.textField({
+        label:  'Offset'|t('easy-layout'),
+        id:     'offset',
+        name:   'offset',
+        id:     'offset-' ~ element.uid,
+        value:  layout.offset ?? 1,
+    }) }}
+</dl>
