@@ -5,6 +5,9 @@ use digitalejungle\crafteasylayout\Plugin;
 
 class EasyLayoutBehavior extends Behavior
 {
+
+    public ?array $tempLayoutData = null;
+    
     private ?array $_cache = null;
     private const KEYS = ['start', 'end', 'width', 'offset'];
 

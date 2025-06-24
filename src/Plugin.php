@@ -113,7 +113,7 @@ class Plugin extends BasePlugin
 
         Event::on(
             Entry::class,
-            Element::EVENT_AFTER_PROPAGATE,
+            Element::EVENT_BEFORE_SAVE,
             static function(ModelEvent $event) {
 
                 $block = $event->sender;
@@ -125,11 +125,28 @@ class Plugin extends BasePlugin
                     return;
                 }
 
-                $payload = Craft::$app->request->getBodyParam(
+                $block->tempLayoutData = Craft::$app->request->getBodyParam(
                     $block->getFieldParamNamespace()
                 ) ?? [];
 
-                //Craft::dd($payload);
+            }
+        );
+
+        Event::on(
+            Entry::class,
+            Entry::EVENT_AFTER_SAVE,
+            static function(ModelEvent $event) {
+
+                $block = $event->sender;
+                if (!$block->fieldId || !$block->ownerId) {
+                    return;
+                }
+                $field = Craft::$app->fields->getFieldById($block->fieldId);
+                if (!$field instanceof EasyLayoutField) {
+                    return;
+                }
+
+                $payload = $block->tempLayoutData ?? [];
                 
                 if ($block->id != $block->getCanonicalId()) {
                     // new block is draft or completely new
