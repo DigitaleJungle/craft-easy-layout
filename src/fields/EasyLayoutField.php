@@ -21,7 +21,7 @@ class EasyLayoutField extends Matrix
 
 
     /** @var int|null Number of columns in the visual grid */
-    public ?int $gridSize = 6;
+    public ?int $gridSize = 12;
     /** @var bool May blocks wrap onto a new row when there’s no space left? */
     public bool $allowStacking = true;
 
