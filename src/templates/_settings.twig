@@ -12,6 +12,17 @@
     size:   1,
 }) }}
 
+{{ forms.textField({
+    label:  'Default width'|t('easy-layout'),
+    instructions: 'Default Width of new elements.'|t('easy-layout'),
+    id:     'defWidth',
+    name:   'defWidth',
+    type:   'number',
+    value:  field.defWidth,
+    min:    1,
+    size:   1,
+}) }}
+
 {{ forms.lightswitchField({
     label:  'Allow stacking'|t('easy-layout'),
     instructions: 'Let blocks start on a new row when they exceed the remaining columns.'|t('easy-layout'),

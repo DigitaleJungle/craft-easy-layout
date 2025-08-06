@@ -6,3 +6,8 @@
 .details .meta.easy-layout-sidebar {
     background: none !important;
 }
+
+[data-attribute="view-mode"],
+[data-attribute="show-cards-in-grid"] {
+    display: none !important;
+}

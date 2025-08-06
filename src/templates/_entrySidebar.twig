@@ -1,5 +1,5 @@
 {% import '_includes/forms.twig' as forms %}
-{#}
+
 <dl class="meta easy-layout-sidebar">
     <div class="data">
         <dt class="heading">Grid</dt>
@@ -7,28 +7,30 @@
     </div>
 
     {{ forms.textField({
-        label:  'Start'|t('easy-layout'),
-        name:   'start',
-        id:     'start-' ~ element.uid,
-        value:  layout.start ?? 1,
+        label: 'Start'|t('easy-layout'),
+        name:  'layoutMeta[start]',
+        id:    'start-' ~ element.uid,
+        value: layout.start ?? 1,
     }) }}
+
     {{ forms.textField({
-        label:  'End'|t('easy-layout'),
-        name:   'end',
-        id:     'end-' ~ element.uid,
-        value:  layout.end ?? 1,
+        label: 'End'|t('easy-layout'),
+        name:  'layoutMeta[end]',
+        id:    'end-' ~ element.uid,
+        value: layout.end ?? 1,
     }) }}
+
     {{ forms.textField({
-        label:  'Width'|t('easy-layout'),
-        name:   'width',
-        id:     'width-' ~ element.uid,
-        value:  layout.width ?? 1,
+        label: 'Width'|t('easy-layout'),
+        name:  'layoutMeta[width]',
+        id:    'width-' ~ element.uid,
+        value: layout.width ?? defWidth,
     }) }}
+
     {{ forms.textField({
-        label:  'Offset'|t('easy-layout'),
-        name:   'offset',
-        id:     'offset-' ~ element.uid,
-        value:  layout.offset ?? 1,
+        label: 'Offset'|t('easy-layout'),
+        name:  'layoutMeta[offset]',
+        id:    'offset-' ~ element.uid,
+        value: layout.offset ?? 0,
     }) }}
 </dl>
-{#}
