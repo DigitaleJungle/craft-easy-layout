@@ -1,6 +1,8 @@
 {# CP settings form for Easy-Layout Matrix #}
 {% import '_includes/forms.twig' as forms %}
 
+
+{#}
 {{ forms.textField({
     label:  'Grid size'|t('easy-layout'),
     instructions: 'Total columns in the layout grid.'|t('easy-layout'),
@@ -28,5 +30,7 @@
     instructions: 'Let blocks start on a new row when they exceed the remaining columns.'|t('easy-layout'),
     id:    'allowStacking',
     name:  'allowStacking',
-    on:    field.allowStacking
+    value:    field.allowStacking,
+    on: true
 }) }}
+{#}
