@@ -1,6 +1,7 @@
 {
   "name": "digitale-jungle/craft-easy-layout",
   "description": "Custom field to easily create layouts",
+  "version": "v1.0.0-alpha.1",
   "type": "craft-plugin",
   "license": "proprietary",
   "support": {
