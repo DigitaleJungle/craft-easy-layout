@@ -1,0 +1,25 @@
+.easy-layout-grid  {
+    min-height: 100px;
+    background: var(--secondary-pane-bg);
+    border-radius: 5px;
+    margin-bottom: 10px;
+    padding:5px;
+}
+
+.details .meta.easy-layout-sidebar {
+    background: none !important;
+}
+
+[data-attribute="view-mode"],
+[data-attribute="show-cards-in-grid"] {
+    display: none !important;
+}
+
+
+.easy-layout-type-chips {
+    display:flex;
+    gap:.5rem;
+    flex-wrap:wrap;
+    align-items:center;
+    padding-top:5px;
+}

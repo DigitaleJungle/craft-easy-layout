@@ -3,12 +3,13 @@ namespace digitalejungle\crafteasylayout\assetbundles;
 
 use craft\web\AssetBundle;
 use craft\web\assets\cp\CpAsset;
+use craft\web\assets\matrix\MatrixAsset;
 
-class EasyLayoutFieldAssetBundle extends AssetBundle
+class EasyLayoutFieldInputAssetBundle extends AssetBundle
 {
     public function init()
     {
-        $this->sourcePath = __DIR__ . '/../templates';
+        $this->sourcePath = '@digitalejungle/crafteasylayout/resources';
         $this->depends = [CpAsset::class];
 
         $this->css = [
