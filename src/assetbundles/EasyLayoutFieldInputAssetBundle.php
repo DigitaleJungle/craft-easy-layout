@@ -14,11 +14,11 @@ class EasyLayoutFieldInputAssetBundle extends AssetBundle
 
         $this->css = [
             'https://cdn.jsdelivr.net/npm/gridstack@12.0.0/dist/gridstack.min.css',
-            'assets/EasyLayoutField.css',
+            'EasyLayoutField.css',
         ];
         $this->js  = [
             'https://cdn.jsdelivr.net/npm/gridstack@12.0.0/dist/gridstack-all.js',
-            // 'assets/EasyLayoutField.js',
+            'EasyLayoutField.js',
         ];
 
         parent::init();

@@ -1,4 +1,18 @@
-<div class="easy-layout-grid">
-    
+
+<div class="easy-layout-grid"
+    data-field-id="{{ fieldId }}"
+    data-owner-id="{{ ownerId }}"
+    data-primary-owner-id="{{ primaryOwnerId ?? '' }}"
+    data-site-id="{{ siteId }}"
+    data-grid-size="{{ dataGridSize }}"
+    data-min-width="{{ dataMinWidth }}"
+    data-default-width="{{ dataDefaultWidth }}">
+    {% if hasEntries %}
+        {% for entry in entries %}
+            Hello
+        {% endfor %}
+    {% else %}
+        <div class="pane no-border zilch small">{{ "Nothing yet."|t }}</div>
+    {% endif %}
 </div>
 <span>{{ newLabel }}</span>

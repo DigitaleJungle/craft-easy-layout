@@ -295,13 +295,26 @@ class EasyLayoutGridField extends Matrix
         $view->setTemplateMode(View::TEMPLATE_MODE_CP);
         $view->registerAssetBundle(EasyLayoutFieldInputAssetBundle::class);
 
+        $hasEntries = false;
+        if ($value instanceof \craft\elements\db\ElementQueryInterface) {
+            $hasEntries = (int)$value->count() > 0;
+        } elseif (is_iterable($value)) {
+            foreach ($value as $ignored) { $hasEntries = true; break; }
+        }
+
         $gridHtml = $view->renderTemplate('easy-layout/_gridField', [
             'class'            => 'easy-layout-grid',
-            'data-grid-size'   => (string)$this->gridSize,
-            'data-min-width'   => $this->minWidth ? (string)$this->minWidth : '',
-            'data-default-width'=> $this->defaultWidth ? (string)$this->defaultWidth : '',
+            'dataGridSize'   => (string)$this->gridSize,
+            'dataMinWidth'   => $this->minWidth ? (string)$this->minWidth : '',
+            'dataDefaultWidth'=> $this->defaultWidth ? (string)$this->defaultWidth : '',
             'newLabel'  => $this->createButtonLabel ? (string)$this->createButtonLabel : Craft::t('easy-layout', 'New Entry'),
             'metaDataFieldId' => $this->selectedMetaFieldId,
+            'entries'         => $value,
+            'hasEntries'      => $hasEntries,
+            'fieldId' => (int)$this->id,
+            'ownerId' => $element?->id,
+            'primaryOwnerId'  => $element?->getCanonicalId(),
+            'siteId' => $element?->siteId,
         ]);
 
         $entriesService = Craft::$app->getEntries();
@@ -320,7 +333,7 @@ class EasyLayoutGridField extends Matrix
                 'labelHtml' => \craft\helpers\Html::tag('button', $et->name, [
                     'type' => 'button',
                     'class' => 'btn-as-chip',
-                    'data-value' => (string)$et->id,
+                    'data-type-id' => (string)$et->id,
                 ]),
             ]);
         }

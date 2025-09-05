@@ -1,5 +1,8 @@
 # Release Notes for Easy Layout
 
+## 1.0.0-alpha.2 - 2025-08-19
+- Cleaned up unused _settings.twig template
+
 ## 1.0.0-alpha.1 - 2025-08-19
 
 - Easy Layout Meta

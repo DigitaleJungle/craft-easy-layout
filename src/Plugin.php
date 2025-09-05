@@ -55,5 +55,6 @@ class Plugin extends BasePlugin
         $this->setComponents([
             'entryTypes' => EntryTypesService::class,
         ]);
+
     }
 }
