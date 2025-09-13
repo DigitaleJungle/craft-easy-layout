@@ -8,9 +8,7 @@
     data-min-width="{{ dataMinWidth }}"
     data-default-width="{{ dataDefaultWidth }}">
     {% if hasEntries %}
-        {% for entry in entries %}
-            Hello
-        {% endfor %}
+        {{ cardsHtml|raw }}
     {% else %}
         <div class="pane no-border zilch small">{{ "Nothing yet."|t }}</div>
     {% endif %}

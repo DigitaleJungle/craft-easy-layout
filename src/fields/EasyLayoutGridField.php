@@ -8,10 +8,12 @@ use craft\models\EntryType;
 use craft\helpers\Html;
 use craft\web\View;
 use craft\base\ElementInterface; 
+use craft\elements\db\ElementQueryInterface;
 use digitalejungle\crafteasylayout\assetbundles\EasyLayoutFieldInputAssetBundle;
 use digitalejungle\crafteasylayout\assetbundles\EasyLayoutFieldSettingsAssetBundle;
 use digitalejungle\crafteasylayout\controllers\SettingsController;
 use digitalejungle\crafteasylayout\Plugin as EasyLayout;
+
 
 class EasyLayoutGridField extends Matrix
     {
@@ -295,11 +297,29 @@ class EasyLayoutGridField extends Matrix
         $view->setTemplateMode(View::TEMPLATE_MODE_CP);
         $view->registerAssetBundle(EasyLayoutFieldInputAssetBundle::class);
 
-        $hasEntries = false;
-        if ($value instanceof \craft\elements\db\ElementQueryInterface) {
-            $hasEntries = (int)$value->count() > 0;
+        if ($value instanceof ElementQueryInterface) {
+            $entries = $value->all();
         } elseif (is_iterable($value)) {
-            foreach ($value as $ignored) { $hasEntries = true; break; }
+            $entries = iterator_to_array($value);
+        } else {
+            $entries = [];
+        }
+        $hasEntries = !empty($entries);
+
+        $cardsHtml = '';
+        foreach ($entries as $entry) {
+            $cardsHtml .= Cp::elementCardHtml($entry, [
+                'context' => 'field',
+                'autoReload' => true,
+                'showActionMenu' => true,
+                'sortable' => true,
+                'attributes' => [
+                    'data-id' => (string)$entry->id,
+                    'data-site-id' => (string)$entry->siteId,
+                    'data-type-id' => (string)$entry->typeId,
+                ],
+                // NOTE: no inputName — this is a nested-element field, not a relations field
+            ]);
         }
 
         $gridHtml = $view->renderTemplate('easy-layout/_gridField', [
@@ -315,6 +335,7 @@ class EasyLayoutGridField extends Matrix
             'ownerId' => $element?->id,
             'primaryOwnerId'  => $element?->getCanonicalId(),
             'siteId' => $element?->siteId,
+            'cardsHtml' => $cardsHtml,
         ]);
 
         $entriesService = Craft::$app->getEntries();
