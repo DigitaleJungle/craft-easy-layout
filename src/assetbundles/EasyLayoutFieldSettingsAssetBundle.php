@@ -11,14 +11,8 @@ class EasyLayoutFieldSettingsAssetBundle extends AssetBundle
         $this->sourcePath = '@digitalejungle/crafteasylayout/resources';
         $this->depends = [CpAsset::class];
 
-        // Keep your stylesheet
         $this->css = [
             'EasyLayoutSettings.css',
-        ];
-
-        // NEW: small CP helper JS for (re)initializing CP widgets, if/when needed
-        $this->js = [
-            'EasyLayoutSettings.js',
         ];
 
         parent::init();

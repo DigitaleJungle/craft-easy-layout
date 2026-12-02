@@ -1,19 +1,140 @@
 (() => {
-  const $container = $('.easy-layout-field');           // your field wrapper
-  const ownerId = +$container.data('owner-id');
-  const primaryOwnerId = +$container.data('primary-owner-id') || null;
-  const fieldId = +$container.data('field-id');
-  const siteId = +$container.data('site-id');
+  function clamp(width, min, max) {
+    return Math.max(min || 1, Math.min(max, width));
+  }
 
-  function refreshGrid() {
-    Craft.sendActionRequest('POST', 'easy-layout/inputs/render-grid', {
-      data: { ownerId, primaryOwnerId, fieldId, siteId }
-    }).then(({data}) => {
-      $container.find('.el-grid').html(data.html);
-      Craft.initUiElements($container); // re-bind Craft UI
-      Craft.cp.elementThumbLoader.load($container);
+  // Grows the grid's row height to fit whichever block's content is
+  // tallest, so a block never gets cramped or scrolls internally.
+  function fitCellHeight(grid) {
+    // Reset first — otherwise a block's box may still be stretched from a
+    // previous call, and a non-overflowing box's scrollHeight just reports
+    // its own (stale) height back instead of its content's real height.
+    grid.cellHeight('2rem');
+
+    let max = 0;
+    grid.engine.nodes.forEach((node) => {
+      const content = node.el.querySelector('.grid-stack-item-content');
+      if (content) max = Math.max(max, content.scrollHeight);
+    });
+    if (max > 0) {
+      // .grid-stack-item-content sits inset by the item's own top/bottom
+      // margin, so its content area is shorter than cellHeight by that much
+      // — add it back, or a row sized exactly to content still clips it.
+      const { marginTop = 0, marginBottom = 0 } = grid.opts;
+      grid.cellHeight(max + marginTop + marginBottom);
+    }
+  }
+
+  function initGrid(container) {
+    if (!container || container.dataset.gsInitialized) return;
+    container.dataset.gsInitialized = '1';
+
+    const fieldId = parseInt(container.dataset.fieldId, 10);
+    const fieldHandle = container.dataset.fieldHandle;
+    const ownerId = parseInt(container.dataset.ownerId, 10);
+    const siteId = parseInt(container.dataset.siteId, 10);
+    const gridSize = parseInt(container.dataset.gridSize, 10) || 12;
+    const minWidth = parseInt(container.dataset.minWidth, 10) || 1;
+
+    const grid = GridStack.init({
+      column: gridSize,
+      // Every block is exactly one vertical step, regardless of its content's
+      // height — no sizeToContent, which would size each item's height (in
+      // steps) off its rendered content instead. The row's pixel height is
+      // fit to content right after init (see fitCellHeight) — this is just
+      // the fallback before that runs.
+      cellHeight: '2rem',
+      // float: keeps gaps between blocks instead of auto-compacting them
+      // together, so dragging a block creates/preserves an empty column span.
+      float: true,
+      resizable: { handles: 'e, w' },
+    }, container);
+
+    // The `float: true` init option alone doesn't reliably stick for items
+    // already in the DOM at init time (gridstack.js#2669) — items can get
+    // silently re-compacted on load, erasing a saved gap. Calling the method
+    // explicitly right after init forces it to actually apply.
+    grid.float(true);
+
+    fitCellHeight(grid);
+
+    // A card thumbnail can still be loading when the above runs — its real
+    // height isn't known until it loads, so re-fit once it does.
+    container.querySelectorAll('img').forEach((img) => {
+      if (!img.complete) {
+        img.addEventListener('load', () => fitCellHeight(grid), { once: true });
+      }
+    });
+
+    // GridStack reasserts cellHeight-based sizing throughout a drag/resize,
+    // not just at the end — redoing the fit on every tick (via 'change')
+    // fights that and makes dragging feel jumpy. Only re-fit once the block
+    // is actually dropped.
+    grid.on('dragstop resizestop', () => fitCellHeight(grid));
+
+    grid.on('change', (event, nodes) => {
+      (nodes || []).forEach((node) => {
+        const el = node.el;
+        const entryId = parseInt(el.dataset.entryId, 10);
+        const width = clamp(node.w, minWidth, gridSize);
+        const x = Math.max(0, Math.min(gridSize - width, node.x));
+        const y = Math.max(0, node.y);
+
+        Craft.sendActionRequest('POST', 'easy-layout/input/save-layout', {
+          data: { fieldId, entryId, width, x, y },
+        }).then(({ data }) => {
+          if (data.width !== node.w || data.x !== node.x || data.y !== node.y) {
+            grid.update(el, { w: data.width, x: data.x, y: data.y });
+          }
+        }).catch((e) => {
+          Craft.cp.displayError(Craft.t('app', 'Couldn’t save the new layout.'));
+          console.error('EasyLayout save-layout failed:', e);
+        });
+      });
+
+      // A drag/resize can also change which block comes before which —
+      // sync Craft's own nested-element order (top-to-bottom, left-to-right)
+      // so front-end queries (sorted by sortOrder) match what's shown here.
+      const elementIds = grid.engine.nodes
+        .slice()
+        .sort((a, b) => (a.y - b.y) || (a.x - b.x))
+        .map((node) => parseInt(node.el.dataset.entryId, 10));
+
+      Craft.sendActionRequest('POST', 'nested-elements/reorder', {
+        data: {
+          ownerElementType: 'craft\\elements\\Entry',
+          ownerId,
+          ownerSiteId: siteId,
+          attribute: fieldHandle,
+          elementIds,
+          offset: 0,
+        },
+      }).catch((e) => {
+        Craft.cp.displayError(Craft.t('app', 'Couldn’t save the new order.'));
+        console.error('EasyLayout save-order failed:', e);
+      });
     });
   }
+
+  function refreshGrid($grid) {
+    const fieldId = Number($grid.data('field-id'));
+    const ownerId = Number($grid.data('owner-id'));
+    const siteId = Number($grid.data('site-id'));
+
+    Craft.sendActionRequest('POST', 'easy-layout/input/render-input', {
+      data: { fieldId, elementId: ownerId, siteId },
+    }).then(({ data }) => {
+      const $wrap = $grid.closest('.input');
+      $wrap.html(data.html);
+      Craft.initUiElements($wrap);
+      $wrap.find('.easy-layout-grid.grid-stack').each((i, el) => initGrid(el));
+    }).catch((e) => {
+      Craft.cp.displayError(Craft.t('app', 'Couldn’t refresh the grid.'));
+      console.error('EasyLayout refresh failed:', e);
+    });
+  }
+
+  document.querySelectorAll('.easy-layout-grid.grid-stack').forEach(initGrid);
 
   $(document).on('click', '.easy-layout-type-chips .btn-as-chip', async (ev) => {
     ev.preventDefault();
@@ -27,8 +148,6 @@
       ownerId: Number($grid.data('owner-id')),
       typeId: Number($btn.data('type-id')),
     };
-
-    console.log('EasyLayout → create payload', payload);
 
     try {
       // 1) Create a fresh (unsaved) entry as a nested element
@@ -52,7 +171,7 @@
         siteId: payload.siteId,
         params: { fresh: 1 },     // mirrors Matrix’ follow-up request
         onSubmit: () => {
-          refreshGrid();
+          refreshGrid($grid);
         },
       });
     } catch (e) {

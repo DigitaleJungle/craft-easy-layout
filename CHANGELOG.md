@@ -1,5 +1,12 @@
 # Release Notes for Easy Layout
 
+## 0.1.0 - 2026-12-02
+
+- Replaced the Easy Layout Meta field model (`start`/`end`/`width`/`offset` JSON stored on the entry) with a GridStack-based drag/resize grid. Width, x and y now live in their own `easylayout_widths` table, read and written through a new `WidthService`.
+- Editors can drag to reposition and resize nested entries directly on the grid; changes are saved via a new `easy-layout/input/save-layout` action and kept in sync with Craft's own nested-element order.
+- Added `craft.easyLayout.getBootstrapClasses(entryId)` for rendering a stored layout as Bootstrap column/offset classes on the front end.
+- Removed the now-unused Easy Layout Meta field, its settings controller, entry sidebar and related templates/JS.
+
 ## 1.0.0-alpha.2 - 2025-08-19
 - Cleaned up unused _settings.twig template
 

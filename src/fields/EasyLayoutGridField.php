@@ -9,19 +9,17 @@ use craft\helpers\Html;
 use craft\web\View;
 use craft\base\ElementInterface; 
 use craft\elements\db\ElementQueryInterface;
+use craft\elements\Entry;
 use digitalejungle\crafteasylayout\assetbundles\EasyLayoutFieldInputAssetBundle;
 use digitalejungle\crafteasylayout\assetbundles\EasyLayoutFieldSettingsAssetBundle;
-use digitalejungle\crafteasylayout\controllers\SettingsController;
 use digitalejungle\crafteasylayout\Plugin as EasyLayout;
 
 
 class EasyLayoutGridField extends Matrix
     {
-    public array $allowedEntryTypeIds = [];
     public int $gridSize = 12;
     public ?int $minWidth = null;
     public ?int $defaultWidth = null;
-    public ?int $selectedMetaFieldId = null;
 
     public static function displayName(): string
     {
@@ -36,10 +34,6 @@ class EasyLayoutGridField extends Matrix
         parent::init();
         $this->viewMode = 'cards';
         $this->showCardsInGrid = false;
-        $this->allowedEntryTypeIds = array_values(array_filter(
-            array_map('intval', (array)$this->allowedEntryTypeIds),
-            static fn($v) => $v > 0
-        ));
     }
 
     public function defineRules(): array
@@ -57,60 +51,39 @@ class EasyLayoutGridField extends Matrix
             'skipOnEmpty' => true,
             'message' => Craft::t('easy-layout', 'Cannot be larger than grid size.'),
             ];
-        $rules[] = [['allowedEntryTypeIds'], 'each', 'rule' => ['integer']];
-        $rules[] = [ 'allowedEntryTypeIds', function($attr) {
-            [$options] = EasyLayout::$plugin->entryTypes
-                ->filterByMeta($this->selectedMetaFieldId ? (int)$this->selectedMetaFieldId : null);
-            $allowedIds = array_column($options, 'value');
-            foreach ($this->$attr as $id) {
-                if (!in_array($id, $allowedIds, true)) {
-                    $this->addError($attr, Craft::t('easy-layout', 'Selected entry type is not compatible (missing Easy Layout Meta field).'));
-                    break;
-                }
-            }
-        }];
-        $rules[] = [['entryTypes'], function(string $attr) {
-            if (!$this->selectedMetaFieldId) {
-                return;
-            }
-            $entriesService = Craft::$app->getEntries();
-            $badLabels = [];
-            foreach ((array)$this->entryTypes as $v) {
-                $entryType = $v instanceof EntryType ? $v : $entriesService->getEntryType($v);
-                if (!$entryType) {
-                    $this->addError($attr, Craft::t('easy-layout', 'Invalid entry type selection.'));
-                    return;
-                }
-                if (!$this->_entryTypeHasFieldId($entryType, (int)$this->selectedMetaFieldId)) {
-                    $badLabels[] = $entryType->name;
-                }
-            }
-            if ($badLabels) {
-                $this->addError(
-                    $attr,
-                    Craft::t('easy-layout', '{types} do not include the selected Easy Layout Meta Field', [
-                        'types' => implode(', ', $badLabels),
-                    ])
-                );
-            }
-        }];
 
         return $rules;
     }
 
-    private function _entryTypeHasFieldId(EntryType $et, int $fieldId): bool
+    private function _entryWidth(Entry $entry): int
     {
-        $layout = $et->getFieldLayout();
-        if (!$layout) {
-            return false;
+        $default = $this->defaultWidth ?: $this->gridSize;
+
+        $width = EasyLayout::$plugin->widths->getWidth($entry->id);
+
+        if (!$width || $width < 1 || $width > $this->gridSize) {
+            return $default;
         }
 
-        foreach ($layout->getCustomFields() as $field) {
-            if ((int)$field->id === $fieldId) {
-                return true;
-            }
+        return $width;
+    }
+
+    private function _entryX(Entry $entry): ?int
+    {
+        $x = EasyLayout::$plugin->widths->getX($entry->id);
+
+        if ($x === null || $x < 0 || $x >= $this->gridSize) {
+            return null;
         }
-        return false;
+
+        return $x;
+    }
+
+    private function _entryY(Entry $entry): ?int
+    {
+        $y = EasyLayout::$plugin->widths->getY($entry->id);
+
+        return ($y !== null && $y >= 0) ? $y : null;
     }
 
     public function getSettingsHtml(): ?string
@@ -120,43 +93,20 @@ class EasyLayoutGridField extends Matrix
 
         $view->registerAssetBundle(EasyLayoutFieldSettingsAssetBundle::class);
 
-        $metaId = $view->formatInputId('selectedMetaFieldId');
-        $wrapperId = $view->formatInputId('entryTypeSelectWrapper');
-        $nsMetaId = $view->namespaceInputId($metaId);
-        $nsWrapperId = $view->namespaceInputId($wrapperId);
-
-        $metaOptions = [];
-        foreach (Craft::$app->getFields()->getAllFields() as $field) {
-            if ($field instanceof EasyLayoutMetaField) {
-                $metaOptions[] = ['label' => $field->name, 'value' => (int)$field->id];
-            }
-        }
-
-        $html  = \craft\helpers\Cp::selectFieldHtml([
-            'label'        => Craft::t('easy-layout', 'Select Easy Layout Meta Field'),
-            'instructions' => Craft::t('easy-layout', 'Choose one of your Easy Layout Meta fields.'),
-            'id'           => $metaId,
-            'name'         => 'selectedMetaFieldId',
-            'options'      => $metaOptions,
-            'value'        => $this->selectedMetaFieldId,
-            'errors'       => $this->getErrors('selectedMetaFieldId'),
-        ]);
-
         $entriesService = Craft::$app->getEntries();
-        $available = EasyLayout::$plugin->entryTypes
-            ->filterByMeta($this->selectedMetaFieldId ? (int)$this->selectedMetaFieldId : null);
+        $available = $entriesService->getAllEntryTypes();
 
         $selected = [];
         foreach ((array)($this->entryTypes ?? []) as $v) {
             $et = $v instanceof EntryType ? $v : $entriesService->getEntryType($v);
-            if ($et && (!$this->selectedMetaFieldId || $this->_entryTypeHasFieldId($et, (int)$this->selectedMetaFieldId))) {
+            if ($et) {
                 $selected[] = $et;
             }
         }
 
-        $chipsHtml = \craft\helpers\Cp::entryTypeSelectFieldHtml([
+        $html = \craft\helpers\Cp::entryTypeSelectFieldHtml([
             'label'        => Craft::t('easy-layout', 'Entry Types'),
-            'instructions' => Craft::t('easy-layout', 'Only types that include the selected Meta field will appear.'),
+            'instructions' => Craft::t('easy-layout', 'Which entry types can be placed in this grid.'),
             'id'           => 'entryTypeSelect',
             'name'         => 'entryTypes[]',
             'values'       => $selected,
@@ -164,53 +114,6 @@ class EasyLayoutGridField extends Matrix
             'multiselect'  => true,
             'errors'       => $this->getErrors('entryTypes'),
         ]);
-
-        $html .= \craft\helpers\Html::tag('div', $chipsHtml, [
-            'id' => $wrapperId,
-        ]);
-
-        $nsJson = \craft\helpers\Json::encode($view->getNamespace() ?? '');
-
-        $js = <<<JS
-            (() => {
-            console.log('meta field id: $nsMetaId');
-            console.log('wrapper field id: $nsWrapperId');
-
-            const meta = document.getElementById('$nsMetaId');
-            const wrap = document.getElementById('$nsWrapperId');
-            if (!meta || !wrap) return;
-
-            async function refresh() {
-
-                const selected = Array.from(
-                    wrap.querySelectorAll('input[name$="[entryTypes][]"]')
-                    ).map(el => el.value);
-
-                console.log('selected', selected)
-                const ns = $nsJson || null;
-                
-                console.log(ns);
-
-                try {
-                    const res = await Craft.sendActionRequest('POST', 'easy-layout/settings/refresh-entry-type-select', {
-                        data: { metaId: meta.value || null, selected, namespace: ns }
-                    });
-                    wrap.innerHTML = res.data.html;
-
-                    Craft.initUiElements(wrap);
-
-                    window.dispatchEvent(new CustomEvent('easy-layout:entry-types-refreshed', { detail: { root: wrap } }));
-                } catch (e) {
-                    Craft.cp.displayError(Craft.t('app', 'Unable to refresh entry types.'));
-                    console.error(e);
-                }
-            }
-
-            meta.addEventListener('change', refresh);
-            })();
-        JS;
-
-        $view->registerJs($js, \craft\web\View::POS_END);
 
         $html .= \craft\helpers\Cp::textFieldHtml([
             'label'        => Craft::t('easy-layout', 'Min Entries'),
@@ -291,11 +194,23 @@ class EasyLayoutGridField extends Matrix
         return $html;
     }
 
-    protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string 
+    protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
         $view = \Craft::$app->getView();
         $view->setTemplateMode(View::TEMPLATE_MODE_CP);
         $view->registerAssetBundle(EasyLayoutFieldInputAssetBundle::class);
+
+        // Craft's nested-elements/reorder action (used below by the JS) requires
+        // this exact authorization, normally granted by NestedElementManager —
+        // which we bypass since this field renders its own GridStack markup.
+        $attribute = sprintf('field:%s', $this->handle);
+        if ($element !== null) {
+            $authorizedOwnerId = $element->id;
+            if ($element->isProvisionalDraft && $element->creatorId === Craft::$app->getUser()->getIdentity()?->id) {
+                $authorizedOwnerId = $element->getCanonicalId();
+            }
+            Craft::$app->getSession()->authorize(sprintf('reorderNestedElements::%s::%s', $authorizedOwnerId, $attribute));
+        }
 
         if ($value instanceof ElementQueryInterface) {
             $entries = $value->all();
@@ -308,17 +223,37 @@ class EasyLayoutGridField extends Matrix
 
         $cardsHtml = '';
         foreach ($entries as $entry) {
-            $cardsHtml .= Cp::elementCardHtml($entry, [
+            $card = Cp::elementCardHtml($entry, [
                 'context' => 'field',
                 'autoReload' => true,
                 'showActionMenu' => true,
-                'sortable' => true,
+                // Craft's own sortable wires up its native Garnish.DragSort,
+                // which fights GridStack for the same drag gesture. The whole
+                // card is the GridStack drag handle instead (see the JS).
+                'sortable' => false,
                 'attributes' => [
                     'data-id' => (string)$entry->id,
                     'data-site-id' => (string)$entry->siteId,
                     'data-type-id' => (string)$entry->typeId,
                 ],
                 // NOTE: no inputName — this is a nested-element field, not a relations field
+            ]);
+
+            $x = $this->_entryX($entry);
+            // GridStack treats a missing gs-y as "auto-position me," which
+            // then ignores gs-x too — default y to row 0 so a saved x (from
+            // before y was tracked) still sticks.
+            $y = $x !== null ? ($this->_entryY($entry) ?? 0) : null;
+
+            $cardsHtml .= Html::tag('div', Html::tag('div', $card, [
+                'class' => 'grid-stack-item-content',
+            ]), [
+                'class' => 'grid-stack-item',
+                'gs-w' => (string)$this->_entryWidth($entry),
+                'gs-x' => $x !== null ? (string)$x : null,
+                'gs-y' => $y !== null ? (string)$y : null,
+                'gs-min-w' => $this->minWidth ? (string)$this->minWidth : null,
+                'data-entry-id' => (string)$entry->id,
             ]);
         }
 
@@ -328,10 +263,10 @@ class EasyLayoutGridField extends Matrix
             'dataMinWidth'   => $this->minWidth ? (string)$this->minWidth : '',
             'dataDefaultWidth'=> $this->defaultWidth ? (string)$this->defaultWidth : '',
             'newLabel'  => $this->createButtonLabel ? (string)$this->createButtonLabel : Craft::t('easy-layout', 'New Entry'),
-            'metaDataFieldId' => $this->selectedMetaFieldId,
             'entries'         => $value,
             'hasEntries'      => $hasEntries,
             'fieldId' => (int)$this->id,
+            'fieldHandle' => $attribute,
             'ownerId' => $element?->id,
             'primaryOwnerId'  => $element?->getCanonicalId(),
             'siteId' => $element?->siteId,

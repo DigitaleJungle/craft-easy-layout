@@ -8,14 +8,15 @@ use craft\events\RegisterTemplateRootsEvent;
 use craft\services\Fields;
 use yii\base\Event;
 use craft\web\View;
+use craft\web\twig\variables\CraftVariable;
 
-use digitalejungle\crafteasylayout\fields\EasyLayoutMetaField;
 use digitalejungle\crafteasylayout\fields\EasyLayoutGridField;
-use digitalejungle\crafteasylayout\services\EntryTypesService;
+use digitalejungle\crafteasylayout\services\WidthService;
+use digitalejungle\crafteasylayout\variables\LayoutVariable;
 
 class Plugin extends BasePlugin
 {
-    public string $schemaVersion = '1.0.0';
+    public string $schemaVersion = '1.0.1';
     public bool   $hasCpSettings = false;
     public static Plugin $plugin;
 
@@ -24,24 +25,16 @@ class Plugin extends BasePlugin
         parent::init();
         self::$plugin = $this;
 
-        // 1. Register metadata field type
+        // 1. Register grid field type
         Event::on(
             Fields::class,
             Fields::EVENT_REGISTER_FIELD_TYPES,
-            function(RegisterComponentTypesEvent $event) {
-                $event->types[] = EasyLayoutMetaField::class;
-            }
-        );
-        // 2. Register grid field type
-        Event::on(
-            \craft\services\Fields::class,
-            \craft\services\Fields::EVENT_REGISTER_FIELD_TYPES,
-            static function(\craft\events\RegisterComponentTypesEvent $event) {
-                $event->types[] = \digitalejungle\crafteasylayout\fields\EasyLayoutGridField::class;
+            static function(RegisterComponentTypesEvent $event) {
+                $event->types[] = EasyLayoutGridField::class;
             }
         );
 
-        // 3. Register Templates location
+        // 2. Register Templates location
         $templatesPath = $this->getBasePath() . DIRECTORY_SEPARATOR . 'templates';
             Event::on(
             View::class,
@@ -51,10 +44,20 @@ class Plugin extends BasePlugin
             }
         );
 
-        // 4. Register the EntryType Service Checks wheter entrytypes contains specified Metadatafield
+        // 3. Register the width storage service (no field needed on nested entry types)
         $this->setComponents([
-            'entryTypes' => EntryTypesService::class,
+            'widths' => WidthService::class,
         ]);
 
+        // 4. Register "easyLayout" as a global variable in Twig
+        Event::on(
+            CraftVariable::class,
+            CraftVariable::EVENT_INIT,
+            static function(Event $event) {
+                /** @var CraftVariable $variable */
+                $variable = $event->sender;
+                $variable->set('easyLayout', LayoutVariable::class);
+            }
+        );
     }
 }

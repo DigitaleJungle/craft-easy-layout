@@ -7,6 +7,9 @@ use craft\web\Controller;
 use yii\web\Response;
 use craft\base\ElementInterface;
 use craft\base\FieldInterface;
+use digitalejungle\crafteasylayout\fields\EasyLayoutGridField;
+use digitalejungle\crafteasylayout\Plugin as EasyLayout;
+use yii\web\ForbiddenHttpException;
 
 /**
  * Re-renders a single field’s input HTML for the current element,
@@ -22,7 +25,7 @@ class InputController extends Controller
      *
      * @var bool|array
      */
-    protected array|bool $allowAnonymous = false;
+    protected array|int|bool $allowAnonymous = false;
 
     /**
      * POST /actions/easy-layout/input/render-input
@@ -95,5 +98,56 @@ class InputController extends Controller
         return $this->asJson([
             'html' => $html,
         ]);
+    }
+
+    /**
+     * POST /actions/easy-layout/input/save-layout
+     *
+     * Persists a single nested entry's width and position (grid columns,
+     * plus row index), right after a GridStack drag/resize.
+     *
+     * Body params:
+     * - fieldId: int (required) — the EasyLayoutGrid field the entry belongs to
+     * - entryId: int (required) — the nested entry being moved/resized
+     * - width: int (required) — the new width, in grid columns
+     * - x: int (optional) — the new horizontal position, in grid columns
+     * - y: int (optional) — the new row index
+     */
+    public function actionSaveLayout(): Response
+    {
+        $this->requirePostRequest();
+        $this->requireAcceptsJson();
+
+        $request = Craft::$app->getRequest();
+        $fieldId = (int)$request->getRequiredBodyParam('fieldId');
+        $entryId = (int)$request->getRequiredBodyParam('entryId');
+        $width = (int)$request->getRequiredBodyParam('width');
+        $x = $request->getBodyParam('x');
+        $x = $x !== null ? (int)$x : null;
+        $y = $request->getBodyParam('y');
+        $y = $y !== null ? (int)$y : null;
+
+        $field = Craft::$app->getFields()->getFieldById($fieldId);
+        if (!$field instanceof EasyLayoutGridField) {
+            return $this->asFailure(Craft::t('easy-layout', 'Invalid field.'));
+        }
+
+        $entry = Craft::$app->getElements()->getElementById($entryId, Entry::class);
+        // The entry must actually belong to THIS field, or we'd let any grid move anybody's entry.
+        if (!$entry instanceof Entry || (int)$entry->fieldId !== (int)$field->id) {
+            return $this->asFailure(Craft::t('easy-layout', 'Invalid entry.'));
+        }
+
+        if (!Craft::$app->getElements()->canSave($entry)) {
+            throw new ForbiddenHttpException('User is not authorized to edit this entry.');
+        }
+
+        $clampedWidth = max($field->minWidth ?: 1, min($field->gridSize, $width));
+        $clampedX = $x !== null ? max(0, min($field->gridSize - $clampedWidth, $x)) : null;
+        $clampedY = $y !== null ? max(0, $y) : null;
+
+        EasyLayout::$plugin->widths->setLayout($entry->id, $clampedWidth, $clampedX, $clampedY);
+
+        return $this->asJson(['width' => $clampedWidth, 'x' => $clampedX, 'y' => $clampedY]);
     }
 }
