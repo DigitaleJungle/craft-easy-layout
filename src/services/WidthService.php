@@ -7,6 +7,7 @@ use craft\db\Query;
 use craft\elements\Entry;
 use craft\helpers\StringHelper;
 use digitalejungle\crafteasylayout\fields\EasyLayoutGridField;
+use digitalejungle\crafteasylayout\helpers\GridMath;
 use DateTime;
 
 /**
@@ -15,6 +16,9 @@ use DateTime;
  */
 class WidthService extends Component
 {
+    /** Per-request cache of [siblings, layoutsByEntryId], keyed by "fieldId:ownerId:siteId". */
+    private array $siblingsCache = [];
+
     public function getLayout(int $entryId): array
     {
         $row = (new Query())
@@ -88,22 +92,12 @@ class WidthService extends Component
         $x = $layout['x'];
         $y = $layout['y'] ?? 0;
 
-        $cols = max(1, min(12, (int)round($width / $gridSize * 12)));
+        $cols = GridMath::toBootstrapColumns($width, $gridSize);
         $classes = "col-{$breakpoint}-{$cols}";
 
         if ($x !== null) {
             $precedingWidth = 0;
-            $siblings = Entry::find()
-                ->fieldId($entry->fieldId)
-                ->ownerId($entry->getOwnerId())
-                ->siteId($entry->siteId)
-                ->orderBy(['sortOrder' => SORT_ASC])
-                ->all();
-
-            $siblingLayouts = $this->getLayoutsByEntryIds(array_map(
-                static fn(Entry $sibling) => $sibling->id,
-                $siblings,
-            ));
+            [$siblings, $siblingLayouts] = $this->getSiblingsAndLayouts($entry);
 
             foreach ($siblings as $sibling) {
                 if ($sibling->id === $entry->id) {
@@ -117,13 +111,44 @@ class WidthService extends Component
             }
 
             $relativeX = max(0, $x - $precedingWidth);
-            $offset = max(0, min(11, (int)round($relativeX / $gridSize * 12)));
+            $offset = GridMath::toBootstrapOffset($relativeX, $gridSize);
             if ($offset > 0) {
                 $classes .= " offset-{$breakpoint}-{$offset}";
             }
         }
 
         return $classes;
+    }
+
+    /**
+     * Returns [siblings, layoutsByEntryId] for an entry's row, cached per
+     * (fieldId, ownerId, siteId) for the life of the request — a front-end
+     * template loop calling getBootstrapClasses() once per block would
+     * otherwise re-run this same full sibling query once per block.
+     *
+     * @return array{0: Entry[], 1: array<int, array>}
+     */
+    private function getSiblingsAndLayouts(Entry $entry): array
+    {
+        $cacheKey = $entry->fieldId . ':' . $entry->getOwnerId() . ':' . $entry->siteId;
+
+        if (!isset($this->siblingsCache[$cacheKey])) {
+            $siblings = Entry::find()
+                ->fieldId($entry->fieldId)
+                ->ownerId($entry->getOwnerId())
+                ->siteId($entry->siteId)
+                ->orderBy(['sortOrder' => SORT_ASC])
+                ->all();
+
+            $layouts = $this->getLayoutsByEntryIds(array_map(
+                static fn(Entry $sibling) => $sibling->id,
+                $siblings,
+            ));
+
+            $this->siblingsCache[$cacheKey] = [$siblings, $layouts];
+        }
+
+        return $this->siblingsCache[$cacheKey];
     }
 
     public function setLayout(int $entryId, int $width, ?int $x, ?int $y = null): void

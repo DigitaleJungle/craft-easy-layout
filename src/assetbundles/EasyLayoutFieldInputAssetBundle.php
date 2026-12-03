@@ -3,7 +3,6 @@ namespace digitalejungle\crafteasylayout\assetbundles;
 
 use craft\web\AssetBundle;
 use craft\web\assets\cp\CpAsset;
-use craft\web\assets\matrix\MatrixAsset;
 
 class EasyLayoutFieldInputAssetBundle extends AssetBundle
 {
@@ -13,11 +12,11 @@ class EasyLayoutFieldInputAssetBundle extends AssetBundle
         $this->depends = [CpAsset::class];
 
         $this->css = [
-            'https://cdn.jsdelivr.net/npm/gridstack@12.0.0/dist/gridstack.min.css',
+            'vendor/gridstack/gridstack.min.css',
             'EasyLayoutField.css',
         ];
         $this->js  = [
-            'https://cdn.jsdelivr.net/npm/gridstack@12.0.0/dist/gridstack-all.js',
+            'vendor/gridstack/gridstack-all.js',
             'EasyLayoutField.js',
         ];
 

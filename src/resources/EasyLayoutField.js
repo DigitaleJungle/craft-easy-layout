@@ -127,7 +127,8 @@
       const $wrap = $grid.closest('.input');
       $wrap.html(data.html);
       Craft.initUiElements($wrap);
-      $wrap.find('.easy-layout-grid.grid-stack').each((i, el) => initGrid(el));
+      // No manual re-init here: the MutationObserver below picks up the
+      // swapped-in markup, the same way it covers a slideout opening.
     }).catch((e) => {
       Craft.cp.displayError(Craft.t('app', 'Couldn’t refresh the grid.'));
       console.error('EasyLayout refresh failed:', e);
@@ -135,6 +136,20 @@
   }
 
   document.querySelectorAll('.easy-layout-grid.grid-stack').forEach(initGrid);
+
+  // Covers grids that show up after this script already ran: a slideout
+  // editing an existing nested entry that itself has an Easy Layout Grid
+  // field, Live Preview, or any other AJAX-inserted markup. The querySelectorAll
+  // call above only catches what's on the page at load time.
+  new MutationObserver((mutations) => {
+    for (const { addedNodes } of mutations) {
+      addedNodes.forEach((node) => {
+        if (!(node instanceof Element)) return;
+        if (node.matches('.easy-layout-grid.grid-stack')) initGrid(node);
+        node.querySelectorAll?.('.easy-layout-grid.grid-stack').forEach(initGrid);
+      });
+    }
+  }).observe(document.body, { childList: true, subtree: true });
 
   $(document).on('click', '.easy-layout-type-chips .btn-as-chip', async (ev) => {
     ev.preventDefault();

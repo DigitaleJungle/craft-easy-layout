@@ -11,7 +11,6 @@ use craft\base\ElementInterface;
 use craft\elements\db\ElementQueryInterface;
 use craft\elements\Entry;
 use digitalejungle\crafteasylayout\assetbundles\EasyLayoutFieldInputAssetBundle;
-use digitalejungle\crafteasylayout\assetbundles\EasyLayoutFieldSettingsAssetBundle;
 use digitalejungle\crafteasylayout\Plugin as EasyLayout;
 
 
@@ -90,8 +89,6 @@ class EasyLayoutGridField extends Matrix
     {
         $view = Craft::$app->getView();
         $view->setTemplateMode(View::TEMPLATE_MODE_CP);
-
-        $view->registerAssetBundle(EasyLayoutFieldSettingsAssetBundle::class);
 
         $entriesService = Craft::$app->getEntries();
         $available = $entriesService->getAllEntryTypes();

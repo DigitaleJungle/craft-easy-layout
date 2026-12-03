@@ -8,6 +8,7 @@ use yii\web\Response;
 use craft\base\ElementInterface;
 use craft\base\FieldInterface;
 use digitalejungle\crafteasylayout\fields\EasyLayoutGridField;
+use digitalejungle\crafteasylayout\helpers\GridMath;
 use digitalejungle\crafteasylayout\Plugin as EasyLayout;
 use yii\web\ForbiddenHttpException;
 
@@ -64,6 +65,10 @@ class InputController extends Controller
         $field = $fieldsService->getFieldById($fieldId);
         if (!$field instanceof FieldInterface) {
             return $this->asFailure(Craft::t('app', 'Invalid field.'));
+        }
+
+        if (!$elementsService->canView($element)) {
+            throw new ForbiddenHttpException('User is not authorized to view this element.');
         }
 
         // Temporarily adopt the current form’s input namespace (if supplied),
@@ -142,8 +147,8 @@ class InputController extends Controller
             throw new ForbiddenHttpException('User is not authorized to edit this entry.');
         }
 
-        $clampedWidth = max($field->minWidth ?: 1, min($field->gridSize, $width));
-        $clampedX = $x !== null ? max(0, min($field->gridSize - $clampedWidth, $x)) : null;
+        $clampedWidth = GridMath::clampWidth($width, $field->minWidth, $field->gridSize);
+        $clampedX = $x !== null ? GridMath::clampX($x, $clampedWidth, $field->gridSize) : null;
         $clampedY = $y !== null ? max(0, $y) : null;
 
         EasyLayout::$plugin->widths->setLayout($entry->id, $clampedWidth, $clampedX, $clampedY);

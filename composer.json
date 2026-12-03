@@ -1,11 +1,14 @@
 {
   "name": "digitale-jungle/craft-easy-layout",
   "description": "Custom field to easily create layouts",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "craft-plugin",
   "license": "proprietary",
   "support": {
-    "email": "david@digitalejungle.be"
+    "email": "david@digitalejungle.be",
+    "issues": "https://github.com/DigitaleJungle/craft-easy-layout/issues",
+    "source": "https://github.com/DigitaleJungle/craft-easy-layout",
+    "docs": "https://github.com/DigitaleJungle/craft-easy-layout/blob/main/README.md"
   },
   "require": {
     "php": ">=8.2",
@@ -13,23 +16,30 @@
   },
   "require-dev": {
     "craftcms/ecs": "dev-main",
-    "craftcms/phpstan": "dev-main"
+    "craftcms/phpstan": "dev-main",
+    "phpunit/phpunit": "^10"
   },
   "autoload": {
     "psr-4": {
       "digitalejungle\\crafteasylayout\\": "src/"
     }
   },
+  "autoload-dev": {
+    "psr-4": {
+      "digitalejungle\\crafteasylayout\\tests\\": "tests/"
+    }
+  },
   "extra": {
     "handle": "easy-layout",
     "name": "Easy Layout",
     "developer": "Digitale Jungle",
-    "documentationUrl": ""
+    "developerUrl": "https://digitalejungle.be"
   },
   "scripts": {
     "check-cs": "ecs check --ansi",
     "fix-cs": "ecs check --ansi --fix",
-    "phpstan": "phpstan --memory-limit=1G"
+    "phpstan": "phpstan --memory-limit=1G",
+    "test": "phpunit"
   },
   "config": {
     "sort-packages": true,

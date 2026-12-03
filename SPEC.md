@@ -38,7 +38,7 @@ Scope: let editors drag-resize and drag-reposition nested entries inside an `Eas
 - Dragging and resizing (`resizable: { handles: 'e, w' }`, left/right edges only) are both enabled — the whole card is the drag handle. Craft's own `sortable` option is turned off on the card (`Cp::elementCardHtml(..., sortable: false)`) since its native drag-sort would otherwise fight GridStack for the same gesture.
 - `float: true` — blocks keep whatever gap a drag leaves instead of auto-compacting, so an editor's spacing choice sticks. Applied both via the init option and via an explicit `grid.float(true)` call right after init, because `float: true` alone doesn't reliably apply to items already in the DOM at init time.
 - Row height: a fixed `cellHeight` (`'2rem'` default), grown after init (and after drag/resize/image-load) to fit whichever block's content is tallest (`fitCellHeight()` in `EasyLayoutField.js`), so no block is cramped or scrolls internally.
-- Re-init: the field's JS scans `.easy-layout-grid.grid-stack` once per script load (covers the owner entry's own edit page), and `refreshGrid()` re-inits explicitly after its own AJAX swap (covers creating a new nested entry in a slideout).
+- Re-init: the field's JS scans `.easy-layout-grid.grid-stack` once per script load (covers the owner entry's own edit page), then a `MutationObserver` on `document.body` re-inits any grid that shows up afterward — a slideout editing an existing nested entry that itself has an Easy Layout Grid field, `refreshGrid()`'s own AJAX swap after creating a new nested entry, or any other AJAX-inserted markup.
 
 ## 5. Interaction & persistence
 

@@ -1,5 +1,14 @@
 # Release Notes for Easy Layout
 
+## 0.1.1 - 2026-12-03
+
+- Security: `easy-layout/input/render-input` now checks that the current user can view the requested element before rendering it. Previously any authenticated control panel user could render another element's field input (and, as a side effect, grant themselves authorization to reorder its nested entries) by guessing its ID.
+- Removed the GridStack CDN dependency; `gridstack-all.js`/`gridstack.min.css` now ship with the plugin, so the field no longer depends on a third-party CDN being reachable.
+- Fixed nested Easy Layout Grid fields (a grid inside another grid's entry) not initializing when opened from a slideout after the first page load.
+- `craft.easyLayout.getBootstrapClasses()` no longer re-queries every sibling entry on every call; the sibling lookup is now cached per field/owner for the request.
+- Removed dead CSS and the now-unused settings asset bundle left over from earlier field-settings code.
+- Added test coverage for the grid width/offset clamping and scaling math, plus a CI workflow that runs it.
+
 ## 0.1.0 - 2026-12-02
 
 - Replaced the Easy Layout Meta field model (`start`/`end`/`width`/`offset` JSON stored on the entry) with a GridStack-based drag/resize grid. Width, x and y now live in their own `easylayout_widths` table, read and written through a new `WidthService`.

@@ -6,16 +6,6 @@
     padding:5px;
 }
 
-.details .meta.easy-layout-sidebar {
-    background: none !important;
-}
-
-[data-attribute="view-mode"],
-[data-attribute="show-cards-in-grid"] {
-    display: none !important;
-}
-
-
 .easy-layout-type-chips {
     display:flex;
     gap:.5rem;
