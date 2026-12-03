@@ -1,8 +1,21 @@
 {
   "name": "digitale-jungle/craft-easy-layout",
-  "description": "Custom field to easily create layouts",
+  "description": "Let editors drag, resize, and arrange nested entries on a visual grid.",
   "version": "0.1.1",
   "type": "craft-plugin",
+  "keywords": [
+    "craft",
+    "cms",
+    "craftcms",
+    "craft-plugin",
+    "field",
+    "fields",
+    "grid",
+    "layout",
+    "gridstack",
+    "drag-and-drop",
+    "nested-entries"
+  ],
   "license": "proprietary",
   "support": {
     "email": "david@digitalejungle.be",

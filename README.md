@@ -1,6 +1,6 @@
 # Easy Layout
 
-Custom field to easily create layouts
+Let editors drag, resize, and arrange nested entries on a visual grid — no CSS required.
 
 ## Requirements
 
