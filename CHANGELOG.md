@@ -1,5 +1,9 @@
 # Release Notes for Easy Layout
 
+## 0.2.2 - 2026-12-04
+
+- Fixed CI: the `composer phpstan` script was failing with "phpstan: not found" because `craftcms/phpstan` only ships PHPStan's Craft config and merely suggests the `phpstan/phpstan` tool itself. Added `phpstan/phpstan` as an explicit dev dependency.
+
 ## 0.2.1 - 2026-12-04
 
 - Rendering the grid field now fetches all its entries' widths/positions in one batched query instead of three separate queries per entry, so pages with many blocks load faster.
