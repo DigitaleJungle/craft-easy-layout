@@ -32,4 +32,24 @@ final class GridMath
     {
         return max(0, min(11, (int)round($relativeX / $gridSize * 12)));
     }
+
+    /**
+     * The Bootstrap offset for a block at $x, given the blocks already
+     * placed earlier in its row. The gap is measured from the rightmost
+     * edge those blocks reach, not from column 0 — a row that itself
+     * starts past x=0 (its first block isn't at the left edge) must not
+     * carry that same starting gap into every block after it.
+     *
+     * @param array<array{0: int, 1: int}> $precedingBlocks each a [x, width] pair
+     */
+    public static function rowOffset(int $x, array $precedingBlocks, int $gridSize): int
+    {
+        $precedingEnd = 0;
+        foreach ($precedingBlocks as [$blockX, $blockWidth]) {
+            $precedingEnd = max($precedingEnd, $blockX + $blockWidth);
+        }
+
+        $relativeX = max(0, $x - $precedingEnd);
+        return self::toBootstrapOffset($relativeX, $gridSize);
+    }
 }

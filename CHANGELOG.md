@@ -1,5 +1,13 @@
 # Release Notes for Easy Layout
 
+## 0.3.0 - 2026-12-04
+
+- Blocks can now be deleted from the grid, via a "Delete" item in each block's own action menu.
+- Double-clicking a block now opens its editor; previously GridStack's drag handling silently swallowed the click.
+- A newly added block now lands in its own row at the end of the grid, instead of being auto-packed into whatever gap GridStack found first.
+- Deleting a block now also refreshes the Live Preview/preview panel, matching the existing refresh after a drag or resize.
+- Fixed a bug where a block's Bootstrap offset class was wrong whenever its row's first block didn't start at column 0 — the offset was measured against the combined width of the earlier blocks instead of their actual position.
+
 ## 0.2.3 - 2026-12-04
 
 - Fixed CI: `composer phpstan` was failing with 10 errors — property access past what `Plugin` and `EasyLayoutGridField` actually declare, a redundant `??` on a non-nullable setting, a `getInputHtml()` call with an extra argument, and an `$allowAnonymous` type that didn't match its parent class. No behavior change; these were static-analysis-only fixes.

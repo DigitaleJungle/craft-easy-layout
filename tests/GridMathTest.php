@@ -36,4 +36,20 @@ final class GridMathTest extends TestCase
         self::assertSame(6, GridMath::toBootstrapOffset(6, 12), 'half a grid gap is half of 12 columns');
         self::assertSame(11, GridMath::toBootstrapOffset(12, 12), 'a full-grid gap still clamps to Bootstrap\'s max offset of 11');
     }
+
+    public function testRowOffsetMeasuresFromThePrecedingBlocksEdgeNotFromZero(): void
+    {
+        // A row whose first block starts at x=2 (not x=0): the next block,
+        // right after it with no real gap, must get offset 0 — not the same
+        // offset as the first block, which summing widths instead of edges
+        // used to produce.
+        self::assertSame(0, GridMath::rowOffset(4, [[2, 2]], 6), 'a block flush against the preceding one gets no offset');
+
+        // The row's own first block has no preceding siblings, so its offset
+        // is still its raw x position.
+        self::assertSame(4, GridMath::rowOffset(2, [], 6), 'a row that itself starts past column 0 keeps that gap');
+
+        // A genuine gap after the preceding block is still measured correctly.
+        self::assertSame(2, GridMath::rowOffset(5, [[2, 2]], 6), 'a real gap past the preceding block\'s edge is kept');
+    }
 }

@@ -20,6 +20,20 @@ class EasyLayoutGridField extends Matrix
     public ?int $minWidth = null;
     public ?int $defaultWidth = null;
 
+    /**
+     * Whether this field is currently rendering its own entries as cards
+     * (i.e. inside the foreach in inputHtml() below). Entry::getActionMenuItems()
+     * also fires while Craft builds an entry's own full edit-screen menu —
+     * which, unlike the card menu, doesn't hide destructive items — so
+     * plugin event listeners need this to tell the two apart. See Plugin::init().
+     */
+    private static bool $renderingCards = false;
+
+    public static function isRenderingCards(): bool
+    {
+        return self::$renderingCards;
+    }
+
     public static function displayName(): string
     {
         return Craft::t('easy-layout', 'Easy Layout Grid');
@@ -221,41 +235,46 @@ class EasyLayoutGridField extends Matrix
         ));
 
         $cardsHtml = '';
-        foreach ($entries as $entry) {
-            $layout = $layouts[$entry->id] ?? null;
+        self::$renderingCards = true;
+        try {
+            foreach ($entries as $entry) {
+                $layout = $layouts[$entry->id] ?? null;
 
-            $card = Cp::elementCardHtml($entry, [
-                'context' => 'field',
-                'autoReload' => true,
-                'showActionMenu' => true,
-                // Craft's own sortable wires up its native Garnish.DragSort,
-                // which fights GridStack for the same drag gesture. The whole
-                // card is the GridStack drag handle instead (see the JS).
-                'sortable' => false,
-                'attributes' => [
-                    'data-id' => (string)$entry->id,
-                    'data-site-id' => (string)$entry->siteId,
-                    'data-type-id' => (string)$entry->typeId,
-                ],
-                // NOTE: no inputName — this is a nested-element field, not a relations field
-            ]);
+                $card = Cp::elementCardHtml($entry, [
+                    'context' => 'field',
+                    'autoReload' => true,
+                    'showActionMenu' => true,
+                    // Craft's own sortable wires up its native Garnish.DragSort,
+                    // which fights GridStack for the same drag gesture. The whole
+                    // card is the GridStack drag handle instead (see the JS).
+                    'sortable' => false,
+                    'attributes' => [
+                        'data-id' => (string)$entry->id,
+                        'data-site-id' => (string)$entry->siteId,
+                        'data-type-id' => (string)$entry->typeId,
+                    ],
+                    // NOTE: no inputName — this is a nested-element field, not a relations field
+                ]);
 
-            $x = $this->_entryX($layout);
-            // GridStack treats a missing gs-y as "auto-position me," which
-            // then ignores gs-x too — default y to row 0 so a saved x (from
-            // before y was tracked) still sticks.
-            $y = $x !== null ? ($this->_entryY($layout) ?? 0) : null;
+                $x = $this->_entryX($layout);
+                // GridStack treats a missing gs-y as "auto-position me," which
+                // then ignores gs-x too — default y to row 0 so a saved x (from
+                // before y was tracked) still sticks.
+                $y = $x !== null ? ($this->_entryY($layout) ?? 0) : null;
 
-            $cardsHtml .= Html::tag('div', Html::tag('div', $card, [
-                'class' => 'grid-stack-item-content',
-            ]), [
-                'class' => 'grid-stack-item',
-                'gs-w' => (string)$this->_entryWidth($layout),
-                'gs-x' => $x !== null ? (string)$x : null,
-                'gs-y' => $y !== null ? (string)$y : null,
-                'gs-min-w' => $this->minWidth ? (string)$this->minWidth : null,
-                'data-entry-id' => (string)$entry->id,
-            ]);
+                $cardsHtml .= Html::tag('div', Html::tag('div', $card, [
+                    'class' => 'grid-stack-item-content',
+                ]), [
+                    'class' => 'grid-stack-item',
+                    'gs-w' => (string)$this->_entryWidth($layout),
+                    'gs-x' => $x !== null ? (string)$x : null,
+                    'gs-y' => $y !== null ? (string)$y : null,
+                    'gs-min-w' => $this->minWidth ? (string)$this->minWidth : null,
+                    'data-entry-id' => (string)$entry->id,
+                ]);
+            }
+        } finally {
+            self::$renderingCards = false;
         }
 
         $gridHtml = $view->renderTemplate('easy-layout/_gridField', [

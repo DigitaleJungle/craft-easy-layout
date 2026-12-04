@@ -2,7 +2,10 @@
 
 namespace digitalejungle\crafteasylayout;
 
+use Craft;
 use craft\base\Plugin as BasePlugin;
+use craft\elements\Entry;
+use craft\events\DefineMenuItemsEvent;
 use craft\events\RegisterComponentTypesEvent;
 use craft\events\RegisterTemplateRootsEvent;
 use craft\services\Fields;
@@ -60,6 +63,43 @@ class Plugin extends BasePlugin
                 /** @var CraftVariable $variable */
                 $variable = $event->sender;
                 $variable->set('easyLayout', LayoutVariable::class);
+            }
+        );
+
+        // 5. Add a "Delete" item to the card's own action menu for entries in
+        // this field. Craft's menu hides every destructive item by default
+        // (see Cp::componentActionMenu()), since most contexts offer delete
+        // elsewhere already — this field doesn't, so it opts back in.
+        //
+        // Scoped to EasyLayoutGridField::isRenderingCards(): this same event
+        // also fires while Craft builds an entry's own full edit-screen menu,
+        // which already shows a working native "Delete" (that screen doesn't
+        // filter destructive items the way the card menu does) — without this
+        // check, every block's editor would show that one twice.
+        Event::on(
+            Entry::class,
+            Entry::EVENT_DEFINE_ACTION_MENU_ITEMS,
+            static function(DefineMenuItemsEvent $event) {
+                /** @var Entry $entry */
+                $entry = $event->sender;
+                if (
+                    !EasyLayoutGridField::isRenderingCards() ||
+                    !$entry->getField() instanceof EasyLayoutGridField ||
+                    !Craft::$app->getElements()->canDelete($entry)
+                ) {
+                    return;
+                }
+
+                $event->items[] = [
+                    'icon' => 'trash',
+                    'label' => Craft::t('easy-layout', 'Delete'),
+                    'showInChips' => true,
+                    'destructive' => true,
+                    'attributes' => [
+                        'class' => ['easy-layout-delete-action'],
+                        'data' => ['entry-id' => (string)$entry->id],
+                    ],
+                ];
             }
         );
     }

@@ -201,9 +201,64 @@
       }
     }).observe(document.body, { childList: true, subtree: true });
 
+    // Craft's own cards open on double-click, but GridStack makes the whole
+    // card its drag handle and swallows the event before it gets there — so
+    // this field needs its own handler to open the editor instead.
+    $(document).on('dblclick', '.easy-layout-grid .card', (ev) => {
+      const $card = $(ev.currentTarget);
+      if (
+        $(ev.target).closest('a[href],button,[role=button]').length ||
+        !Garnish.hasAttr($card, 'data-editable') ||
+        $card.hasClass('disabled') ||
+        $card.hasClass('loading')
+      ) {
+        return;
+      }
+
+      const $grid = $card.closest('.easy-layout-grid');
+
+      Craft.createElementEditor($card.data('type'), {
+        elementId: $card.data('id'),
+        draftId: $card.data('draft-id') || null,
+        siteId: $card.data('site-id'),
+        ownerId: $card.data('owner-id'),
+        onSubmit: () => refreshGrid($grid),
+      });
+    });
+
+    $(document).on('click', '.easy-layout-delete-action', (ev) => {
+      ev.preventDefault();
+      const entryId = Number($(ev.currentTarget).data('entry-id'));
+
+      // Found by entryId, not by the clicked button's DOM ancestry — Garnish
+      // may render an open disclosure menu's popup outside the grid (e.g. to
+      // escape its overflow:hidden), so the button itself is an unreliable
+      // anchor. The grid-stack-item carrying this entryId never moves.
+      const $grid = $(`.easy-layout-grid [data-entry-id="${entryId}"]`).closest('.easy-layout-grid');
+
+      new Craft.ElementDeletionManager('craft\\elements\\Entry', [entryId], {
+        siteId: Number($grid.data('site-id')),
+        ownerId: Number($grid.data('owner-id')),
+        onSuccess: () => {
+          refreshGrid($grid);
+          // A no-op when nothing's open — Craft.Preview.refresh() just loops
+          // over the (then empty) Preview/LivePreview instance lists.
+          Craft.Preview.refresh();
+        },
+      });
+    });
+
     $(document).on('click', '.easy-layout-type-chips .btn-as-chip', async (ev) => {
       ev.preventDefault();
       const $btn  = $(ev.currentTarget);
+      // Every chip in the row, not just the one clicked — otherwise clicking
+      // a *different* chip during the gap before the slideout opens would
+      // still read the same "existing blocks" snapshot twice below and place
+      // both new blocks on the same row.
+      const $chips = $btn.closest('.easy-layout-type-chips').find('.btn-as-chip');
+      if ($btn.prop('disabled')) return;
+      $chips.prop('disabled', true);
+
       const $grid = $btn.closest('.field').find('.easy-layout-grid').first();
 
       const payload = {
@@ -229,6 +284,21 @@
           return;
         }
 
+        // Place the new block on its own row after every existing one —
+        // otherwise it has no x/y yet, and GridStack auto-packs it into
+        // whatever gap it finds first instead of appending it at the end.
+        // Read the live engine (not gs-y attributes, which auto-placed
+        // blocks never had set) so the row is actually free.
+        const gridInst = $grid.get(0)?.gridstack;
+        const ys = gridInst ? gridInst.engine.nodes.map((node) => node.y) : [];
+        const nextY = ys.length ? Math.max(...ys) + 1 : 0;
+        const gridSize = Number($grid.data('grid-size')) || 12;
+        const defaultWidth = Number($grid.data('default-width')) || gridSize;
+
+        await Craft.sendActionRequest('POST', 'easy-layout/input/save-layout', {
+          data: { fieldId: payload.fieldId, entryId: elementId, width: defaultWidth, x: 0, y: nextY },
+        });
+
         // 2) Open the editor for that brand-new element
         Craft.createElementEditor('craft\\elements\\Entry', {
           elementId,
@@ -244,6 +314,8 @@
         const msg = e?.response?.data?.message || e.message || 'Error creating element';
         console.error('EasyLayout create failed:', e);
         Craft.cp.displayError(msg);
+      } finally {
+        $chips.prop('disabled', false);
       }
     });
   }

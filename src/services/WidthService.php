@@ -65,8 +65,8 @@ class WidthService extends Component
      * Bootstrap col/offset classes for an entry, scaled from its field's own
      * gridSize setting (e.g. a width of 6 on a 12-unit grid) to Bootstrap's
      * fixed 12-column grid. The offset only reflects a genuine gap, i.e. how
-     * far x sits past the combined width of the earlier blocks in the same
-     * row — not x's raw absolute position.
+     * far x sits past the right edge of the nearest earlier block in the
+     * same row — not x's raw absolute position.
      *
      * Each row is expected to start on its own fresh Bootstrap line (the
      * template breaks onto a new line between rows — see getY() and
@@ -94,7 +94,7 @@ class WidthService extends Component
         $classes = "col-{$breakpoint}-{$cols}";
 
         if ($x !== null) {
-            $precedingWidth = 0;
+            $precedingBlocks = [];
             [$siblings, $siblingLayouts] = $this->getSiblingsAndLayouts($entry);
 
             foreach ($siblings as $sibling) {
@@ -105,11 +105,10 @@ class WidthService extends Component
                 if (($siblingLayout['y'] ?? 0) !== $y) {
                     continue; // a different row doesn't affect this row's offset
                 }
-                $precedingWidth += $siblingLayout['width'] ?? $gridSize;
+                $precedingBlocks[] = [$siblingLayout['x'] ?? 0, $siblingLayout['width'] ?? $gridSize];
             }
 
-            $relativeX = max(0, $x - $precedingWidth);
-            $offset = GridMath::toBootstrapOffset($relativeX, $gridSize);
+            $offset = GridMath::rowOffset($x, $precedingBlocks, $gridSize);
             if ($offset > 0) {
                 $classes .= " offset-{$breakpoint}-{$offset}";
             }
