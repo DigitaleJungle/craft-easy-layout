@@ -23,3 +23,5 @@ jobs:
       - run: composer test
 
       - run: composer phpstan
+
+      - run: node tests/removeEmptyRows.test.js

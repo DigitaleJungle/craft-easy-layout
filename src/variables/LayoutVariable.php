@@ -17,4 +17,13 @@ class LayoutVariable
     {
         return EasyLayout::$plugin->widths->getBootstrapClasses($entryId, $breakpoint);
     }
+
+    /**
+     * Returns the grid row (y position) a nested entry was placed on, so a
+     * template can tell where one row ends and the next begins.
+     */
+    public function getY(int $entryId): ?int
+    {
+        return EasyLayout::$plugin->widths->getY($entryId);
+    }
 }

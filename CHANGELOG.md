@@ -1,5 +1,13 @@
 # Release Notes for Easy Layout
 
+## 0.2.0 - 2026-12-04
+
+- Dragging or resizing a block now automatically closes any empty row it leaves behind, instead of leaving a gap in the grid.
+- The Live Preview/preview iframe now refreshes once a drag or resize has finished saving, instead of staying stale until the next manual refresh.
+- Added `craft.easyLayout.getY(entryId)`, so a front-end template can tell which row a nested entry was placed on and break onto a new line between rows.
+- Documented an existing assumption in `getBootstrapClasses()`: each row is expected to start on its own line, so offsets are never carried over from a previous row.
+- Added a Node-based self-check for the new row-compaction logic, run in CI alongside the existing PHP tests.
+
 ## 0.1.1 - 2026-12-03
 
 - Security: `easy-layout/input/render-input` now checks that the current user can view the requested element before rendering it. Previously any authenticated control panel user could render another element's field input (and, as a side effect, grant themselves authorization to reorder its nested entries) by guessing its ID.

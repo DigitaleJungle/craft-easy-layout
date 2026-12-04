@@ -76,6 +76,13 @@ class WidthService extends Component
      * fixed 12-column grid. The offset only reflects a genuine gap, i.e. how
      * far x sits past the combined width of the earlier blocks in the same
      * row — not x's raw absolute position.
+     *
+     * Each row is expected to start on its own fresh Bootstrap line (the
+     * template breaks onto a new line between rows — see getY() and
+     * _partials/entry/section.twig), so this never needs to look past its
+     * own row: a gap carried over from a previous, under-filled row would
+     * be re-applied as a real indent once that row's blocks wrap, which is
+     * wrong whenever this row's own blocks don't need that same indent.
      */
     public function getBootstrapClasses(int $entryId, string $breakpoint = 'md'): string
     {
