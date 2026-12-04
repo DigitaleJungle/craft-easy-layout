@@ -34,23 +34,13 @@ class WidthService extends Component
         ];
     }
 
-    public function getWidth(int $entryId): ?int
-    {
-        return $this->getLayout($entryId)['width'];
-    }
-
-    public function getX(int $entryId): ?int
-    {
-        return $this->getLayout($entryId)['x'];
-    }
-
     public function getY(int $entryId): ?int
     {
         return $this->getLayout($entryId)['y'];
     }
 
     /** Same as getLayout(), batched: one query for every id, keyed by entryId. */
-    private function getLayoutsByEntryIds(array $entryIds): array
+    public function getLayoutsByEntryIds(array $entryIds): array
     {
         $rows = (new Query())
             ->select(['entryId', 'width', 'x', 'y'])

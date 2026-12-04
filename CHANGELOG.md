@@ -1,5 +1,11 @@
 # Release Notes for Easy Layout
 
+## 0.2.1 - 2026-12-04
+
+- Rendering the grid field now fetches all its entries' widths/positions in one batched query instead of three separate queries per entry, so pages with many blocks load faster.
+- Removed the "New Button Label" field setting and its leftover `<span>` in the markup; it never actually labeled a button and had no effect.
+- The field settings now reject a default width smaller than the minimum width, instead of silently allowing new blocks to render narrower than the stated floor.
+
 ## 0.2.0 - 2026-12-04
 
 - Dragging or resizing a block now automatically closes any empty row it leaves behind, instead of leaving a gap in the grid.

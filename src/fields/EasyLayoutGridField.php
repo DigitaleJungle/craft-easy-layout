@@ -50,15 +50,23 @@ class EasyLayoutGridField extends Matrix
             'skipOnEmpty' => true,
             'message' => Craft::t('easy-layout', 'Cannot be larger than grid size.'),
             ];
+        $rules[] = [
+            ['defaultWidth'],
+            function(string $attribute): void {
+                if ($this->minWidth !== null && $this->defaultWidth !== null && $this->defaultWidth < $this->minWidth) {
+                    $this->addError($attribute, Craft::t('easy-layout', 'Cannot be smaller than minimal width.'));
+                }
+            },
+        ];
 
         return $rules;
     }
 
-    private function _entryWidth(Entry $entry): int
+    /** @param array{width: int, x: int|null, y: int|null}|null $layout */
+    private function _entryWidth(?array $layout): int
     {
         $default = $this->defaultWidth ?: $this->gridSize;
-
-        $width = EasyLayout::$plugin->widths->getWidth($entry->id);
+        $width = $layout['width'] ?? null;
 
         if (!$width || $width < 1 || $width > $this->gridSize) {
             return $default;
@@ -67,9 +75,10 @@ class EasyLayoutGridField extends Matrix
         return $width;
     }
 
-    private function _entryX(Entry $entry): ?int
+    /** @param array{width: int, x: int|null, y: int|null}|null $layout */
+    private function _entryX(?array $layout): ?int
     {
-        $x = EasyLayout::$plugin->widths->getX($entry->id);
+        $x = $layout['x'] ?? null;
 
         if ($x === null || $x < 0 || $x >= $this->gridSize) {
             return null;
@@ -78,9 +87,10 @@ class EasyLayoutGridField extends Matrix
         return $x;
     }
 
-    private function _entryY(Entry $entry): ?int
+    /** @param array{width: int, x: int|null, y: int|null}|null $layout */
+    private function _entryY(?array $layout): ?int
     {
-        $y = EasyLayout::$plugin->widths->getY($entry->id);
+        $y = $layout['y'] ?? null;
 
         return ($y !== null && $y >= 0) ? $y : null;
     }
@@ -140,16 +150,6 @@ class EasyLayoutGridField extends Matrix
             'name'         => 'enableVersioning',
             'on'           => (bool)($this->enableVersioning ?? false),
             'errors'       => $this->getErrors('enableVersioning'),
-        ]);
-
-        $html .= \craft\helpers\Cp::textFieldHtml([
-            'label'        => Craft::t('easy-layout', '"New" Button Label'),
-            'instructions' => Craft::t('easy-layout', 'Override the label for the create button (e.g. “New module”).'),
-            'name'         => 'createButtonLabel',
-            'type'         => 'text',
-            'value'        => (string)($this->createButtonLabel ?? ''),
-            'errors'       => $this->getErrors('createButtonLabel'),
-            'placeholder'  => 'New entry',
         ]);
 
         $html .= Cp::textFieldHtml([
@@ -218,8 +218,15 @@ class EasyLayoutGridField extends Matrix
         }
         $hasEntries = !empty($entries);
 
+        $layouts = EasyLayout::$plugin->widths->getLayoutsByEntryIds(array_map(
+            static fn(Entry $entry) => $entry->id,
+            $entries,
+        ));
+
         $cardsHtml = '';
         foreach ($entries as $entry) {
+            $layout = $layouts[$entry->id] ?? null;
+
             $card = Cp::elementCardHtml($entry, [
                 'context' => 'field',
                 'autoReload' => true,
@@ -236,17 +243,17 @@ class EasyLayoutGridField extends Matrix
                 // NOTE: no inputName — this is a nested-element field, not a relations field
             ]);
 
-            $x = $this->_entryX($entry);
+            $x = $this->_entryX($layout);
             // GridStack treats a missing gs-y as "auto-position me," which
             // then ignores gs-x too — default y to row 0 so a saved x (from
             // before y was tracked) still sticks.
-            $y = $x !== null ? ($this->_entryY($entry) ?? 0) : null;
+            $y = $x !== null ? ($this->_entryY($layout) ?? 0) : null;
 
             $cardsHtml .= Html::tag('div', Html::tag('div', $card, [
                 'class' => 'grid-stack-item-content',
             ]), [
                 'class' => 'grid-stack-item',
-                'gs-w' => (string)$this->_entryWidth($entry),
+                'gs-w' => (string)$this->_entryWidth($layout),
                 'gs-x' => $x !== null ? (string)$x : null,
                 'gs-y' => $y !== null ? (string)$y : null,
                 'gs-min-w' => $this->minWidth ? (string)$this->minWidth : null,
@@ -259,7 +266,6 @@ class EasyLayoutGridField extends Matrix
             'dataGridSize'   => (string)$this->gridSize,
             'dataMinWidth'   => $this->minWidth ? (string)$this->minWidth : '',
             'dataDefaultWidth'=> $this->defaultWidth ? (string)$this->defaultWidth : '',
-            'newLabel'  => $this->createButtonLabel ? (string)$this->createButtonLabel : Craft::t('easy-layout', 'New Entry'),
             'entries'         => $value,
             'hasEntries'      => $hasEntries,
             'fieldId' => (int)$this->id,
