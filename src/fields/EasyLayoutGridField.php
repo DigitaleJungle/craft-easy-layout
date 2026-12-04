@@ -1,21 +1,21 @@
 <?php
+
 namespace digitalejungle\crafteasylayout\fields;
 
 use Craft;
-use craft\fields\Matrix;
-use craft\helpers\Cp;
-use craft\models\EntryType;
-use craft\helpers\Html;
-use craft\web\View;
-use craft\base\ElementInterface; 
+use craft\base\ElementInterface;
+use craft\behaviors\DraftBehavior;
 use craft\elements\db\ElementQueryInterface;
 use craft\elements\Entry;
+use craft\fields\Matrix;
+use craft\helpers\Cp;
+use craft\helpers\Html;
+use craft\web\View;
 use digitalejungle\crafteasylayout\assetbundles\EasyLayoutFieldInputAssetBundle;
 use digitalejungle\crafteasylayout\Plugin as EasyLayout;
 
-
 class EasyLayoutGridField extends Matrix
-    {
+{
     public int $gridSize = 12;
     public ?int $minWidth = null;
     public ?int $defaultWidth = null;
@@ -103,89 +103,83 @@ class EasyLayoutGridField extends Matrix
         $entriesService = Craft::$app->getEntries();
         $available = $entriesService->getAllEntryTypes();
 
-        $selected = [];
-        foreach ((array)($this->entryTypes ?? []) as $v) {
-            $et = $v instanceof EntryType ? $v : $entriesService->getEntryType($v);
-            if ($et) {
-                $selected[] = $et;
-            }
-        }
+        $selected = $this->getEntryTypes();
 
         $html = \craft\helpers\Cp::entryTypeSelectFieldHtml([
-            'label'        => Craft::t('easy-layout', 'Entry Types'),
+            'label' => Craft::t('easy-layout', 'Entry Types'),
             'instructions' => Craft::t('easy-layout', 'Which entry types can be placed in this grid.'),
-            'id'           => 'entryTypeSelect',
-            'name'         => 'entryTypes[]',
-            'values'       => $selected,
-            'options'      => $available,
-            'multiselect'  => true,
-            'errors'       => $this->getErrors('entryTypes'),
+            'id' => 'entryTypeSelect',
+            'name' => 'entryTypes[]',
+            'values' => $selected,
+            'options' => $available,
+            'multiselect' => true,
+            'errors' => $this->getErrors('entryTypes'),
         ]);
 
         $html .= \craft\helpers\Cp::textFieldHtml([
-            'label'        => Craft::t('easy-layout', 'Min Entries'),
+            'label' => Craft::t('easy-layout', 'Min Entries'),
             'instructions' => Craft::t('easy-layout', 'Minimum number of entries allowed.'),
-            'name'         => 'minEntries',
-            'type'         => 'number',
-            'min'          => 0,
-            'size'         => 3,
-            'value'        => $this->minEntries ?? null,
-            'errors'       => $this->getErrors('minEntries'),
+            'name' => 'minEntries',
+            'type' => 'number',
+            'min' => 0,
+            'size' => 3,
+            'value' => $this->minEntries ?? null,
+            'errors' => $this->getErrors('minEntries'),
         ]);
 
         $html .= \craft\helpers\Cp::textFieldHtml([
-            'label'        => Craft::t('easy-layout', 'Max Entries'),
+            'label' => Craft::t('easy-layout', 'Max Entries'),
             'instructions' => Craft::t('easy-layout', 'Maximum number of entries allowed.'),
-            'name'         => 'maxEntries',
-            'type'         => 'number',
-            'min'          => 0,
-            'size'         => 3,
-            'value'        => $this->maxEntries ?? null,
-            'errors'       => $this->getErrors('maxEntries'),
+            'name' => 'maxEntries',
+            'type' => 'number',
+            'min' => 0,
+            'size' => 3,
+            'value' => $this->maxEntries ?? null,
+            'errors' => $this->getErrors('maxEntries'),
         ]);
 
         $html .= \craft\helpers\Cp::lightswitchFieldHtml([
-            'label'        => Craft::t('easy-layout', 'Enable versioning for entries in this field'),
+            'label' => Craft::t('easy-layout', 'Enable versioning for entries in this field'),
             'instructions' => Craft::t('easy-layout', 'Expose revisions/notes for nested entries edited on their own screens.'),
-            'name'         => 'enableVersioning',
-            'on'           => (bool)($this->enableVersioning ?? false),
-            'errors'       => $this->getErrors('enableVersioning'),
+            'name' => 'enableVersioning',
+            'on' => $this->enableVersioning,
+            'errors' => $this->getErrors('enableVersioning'),
         ]);
 
         $html .= Cp::textFieldHtml([
-            'label'         => Craft::t('easy-layout', 'Grid size'),
-            'instructions'  => Craft::t('easy-layout', 'Total number of columns (e.g. 12 for Bootstrap).'),
-            'id'            => 'grid-size',
-            'name'          => 'gridSize',
-            'type'          => 'number',
-            'min'           => 1,
-            'value'         => $this->gridSize,
-            'required'      => true,
-            'size'          => 1,
+            'label' => Craft::t('easy-layout', 'Grid size'),
+            'instructions' => Craft::t('easy-layout', 'Total number of columns (e.g. 12 for Bootstrap).'),
+            'id' => 'grid-size',
+            'name' => 'gridSize',
+            'type' => 'number',
+            'min' => 1,
+            'value' => $this->gridSize,
+            'required' => true,
+            'size' => 1,
         ]);
 
         $html .= Cp::textFieldHtml([
-            'label'         => Craft::t('easy-layout', 'Minimal width'),
-            'instructions'  => Craft::t('easy-layout', 'Minimum width (columns) for any block.'),
-            'id'            => 'min-width',
-            'name'          => 'minWidth',
-            'type'          => 'number',
-            'min'           => 1,
-            'value'         => $this->minWidth,
-            'size'          => 1,
-            'errors'       => $this->getErrors('minWidth'),
+            'label' => Craft::t('easy-layout', 'Minimal width'),
+            'instructions' => Craft::t('easy-layout', 'Minimum width (columns) for any block.'),
+            'id' => 'min-width',
+            'name' => 'minWidth',
+            'type' => 'number',
+            'min' => 1,
+            'value' => $this->minWidth,
+            'size' => 1,
+            'errors' => $this->getErrors('minWidth'),
         ]);
 
         $html .= Cp::textFieldHtml([
-            'label'         => Craft::t('easy-layout', 'Default width'),
-            'instructions'  => Craft::t('easy-layout', 'Width (columns) to use for new blocks by default.'),
-            'id'            => 'default-width',
-            'name'          => 'defaultWidth',
-            'type'          => 'number',
-            'min'           => 1,
-            'value'         => $this->defaultWidth,
-            'size'          => 1,
-            'errors'       => $this->getErrors('defaultWidth'),
+            'label' => Craft::t('easy-layout', 'Default width'),
+            'instructions' => Craft::t('easy-layout', 'Width (columns) to use for new blocks by default.'),
+            'id' => 'default-width',
+            'name' => 'defaultWidth',
+            'type' => 'number',
+            'min' => 1,
+            'value' => $this->defaultWidth,
+            'size' => 1,
+            'errors' => $this->getErrors('defaultWidth'),
         ]);
 
         return $html;
@@ -203,8 +197,11 @@ class EasyLayoutGridField extends Matrix
         $attribute = sprintf('field:%s', $this->handle);
         if ($element !== null) {
             $authorizedOwnerId = $element->id;
-            if ($element->isProvisionalDraft && $element->creatorId === Craft::$app->getUser()->getIdentity()?->id) {
-                $authorizedOwnerId = $element->getCanonicalId();
+            if ($element->isProvisionalDraft) {
+                /** @var ElementInterface&DraftBehavior $element */
+                if ($element->creatorId === Craft::$app->getUser()->getIdentity()?->id) {
+                    $authorizedOwnerId = $element->getCanonicalId();
+                }
             }
             Craft::$app->getSession()->authorize(sprintf('reorderNestedElements::%s::%s', $authorizedOwnerId, $attribute));
         }
@@ -262,27 +259,22 @@ class EasyLayoutGridField extends Matrix
         }
 
         $gridHtml = $view->renderTemplate('easy-layout/_gridField', [
-            'class'            => 'easy-layout-grid',
-            'dataGridSize'   => (string)$this->gridSize,
-            'dataMinWidth'   => $this->minWidth ? (string)$this->minWidth : '',
-            'dataDefaultWidth'=> $this->defaultWidth ? (string)$this->defaultWidth : '',
-            'entries'         => $value,
-            'hasEntries'      => $hasEntries,
+            'class' => 'easy-layout-grid',
+            'dataGridSize' => (string)$this->gridSize,
+            'dataMinWidth' => $this->minWidth ? (string)$this->minWidth : '',
+            'dataDefaultWidth' => $this->defaultWidth ? (string)$this->defaultWidth : '',
+            'entries' => $value,
+            'hasEntries' => $hasEntries,
             'fieldId' => (int)$this->id,
             'fieldHandle' => $attribute,
             'ownerId' => $element?->id,
-            'primaryOwnerId'  => $element?->getCanonicalId(),
+            'primaryOwnerId' => $element?->getCanonicalId(),
             'siteId' => $element?->siteId,
             'cardsHtml' => $cardsHtml,
         ]);
 
-        $entriesService = Craft::$app->getEntries();
-        $types = [];
-        foreach ((array)$this->entryTypes as $t) {
-            $types[] = $t instanceof EntryType ? $t : $entriesService->getEntryType((int)$t);
-        }
-        $types = array_values(array_filter($types));
-        
+        $types = $this->getEntryTypes();
+
         $chips = '';
         foreach ($types as $et) {
             $chips .= \craft\helpers\Cp::chipHtml($et, [

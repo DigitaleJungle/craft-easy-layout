@@ -1,19 +1,22 @@
 <?php
+
 namespace digitalejungle\crafteasylayout;
 
-use Craft;
 use craft\base\Plugin as BasePlugin;
 use craft\events\RegisterComponentTypesEvent;
 use craft\events\RegisterTemplateRootsEvent;
 use craft\services\Fields;
-use yii\base\Event;
-use craft\web\View;
 use craft\web\twig\variables\CraftVariable;
-
+use craft\web\View;
 use digitalejungle\crafteasylayout\fields\EasyLayoutGridField;
+
 use digitalejungle\crafteasylayout\services\WidthService;
 use digitalejungle\crafteasylayout\variables\LayoutVariable;
+use yii\base\Event;
 
+/**
+ * @property-read WidthService $widths
+ */
 class Plugin extends BasePlugin
 {
     public string $schemaVersion = '1.0.1';
@@ -36,7 +39,7 @@ class Plugin extends BasePlugin
 
         // 2. Register Templates location
         $templatesPath = $this->getBasePath() . DIRECTORY_SEPARATOR . 'templates';
-            Event::on(
+        Event::on(
             View::class,
             View::EVENT_REGISTER_CP_TEMPLATE_ROOTS,
             static function(RegisterTemplateRootsEvent $e) use ($templatesPath) {

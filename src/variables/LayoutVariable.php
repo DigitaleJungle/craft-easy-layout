@@ -1,4 +1,5 @@
 <?php
+
 namespace digitalejungle\crafteasylayout\variables;
 
 use digitalejungle\crafteasylayout\Plugin as EasyLayout;

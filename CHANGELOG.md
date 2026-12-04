@@ -1,5 +1,10 @@
 # Release Notes for Easy Layout
 
+## 0.2.3 - 2026-12-04
+
+- Fixed CI: `composer phpstan` was failing with 10 errors — property access past what `Plugin` and `EasyLayoutGridField` actually declare, a redundant `??` on a non-nullable setting, a `getInputHtml()` call with an extra argument, and an `$allowAnonymous` type that didn't match its parent class. No behavior change; these were static-analysis-only fixes.
+- Applied the project's code style fixer across the codebase (import order, blank line after `<?php`, array alignment) to clear `composer check-cs`.
+
 ## 0.2.2 - 2026-12-04
 
 - Fixed CI: the `composer phpstan` script was failing with "phpstan: not found" because `craftcms/phpstan` only ships PHPStan's Craft config and merely suggests the `phpstan/phpstan` tool itself. Added `phpstan/phpstan` as an explicit dev dependency.

@@ -1,4 +1,5 @@
 <?php
+
 namespace digitalejungle\crafteasylayout\helpers;
 
 /**

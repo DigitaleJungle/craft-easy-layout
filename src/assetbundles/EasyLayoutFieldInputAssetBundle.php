@@ -1,4 +1,5 @@
 <?php
+
 namespace digitalejungle\crafteasylayout\assetbundles;
 
 use craft\web\AssetBundle;
@@ -15,7 +16,7 @@ class EasyLayoutFieldInputAssetBundle extends AssetBundle
             'vendor/gridstack/gridstack.min.css',
             'EasyLayoutField.css',
         ];
-        $this->js  = [
+        $this->js = [
             'vendor/gridstack/gridstack-all.js',
             'EasyLayoutField.js',
         ];

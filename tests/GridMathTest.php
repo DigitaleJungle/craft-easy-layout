@@ -1,4 +1,5 @@
 <?php
+
 namespace digitalejungle\crafteasylayout\tests;
 
 use digitalejungle\crafteasylayout\helpers\GridMath;

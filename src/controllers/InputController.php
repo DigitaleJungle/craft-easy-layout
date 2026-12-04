@@ -1,16 +1,17 @@
 <?php
+
 namespace digitalejungle\crafteasylayout\controllers;
 
 use Craft;
-use craft\elements\Entry;
-use craft\web\Controller;
-use yii\web\Response;
 use craft\base\ElementInterface;
 use craft\base\FieldInterface;
+use craft\elements\Entry;
+use craft\web\Controller;
 use digitalejungle\crafteasylayout\fields\EasyLayoutGridField;
 use digitalejungle\crafteasylayout\helpers\GridMath;
 use digitalejungle\crafteasylayout\Plugin as EasyLayout;
 use yii\web\ForbiddenHttpException;
+use yii\web\Response;
 
 /**
  * Re-renders a single field’s input HTML for the current element,
@@ -23,10 +24,8 @@ class InputController extends Controller
     /**
      * Only authenticated control-panel users may call this.
      * Set to `true` or an array of actions to allow public access.
-     *
-     * @var bool|array
      */
-    protected array|int|bool $allowAnonymous = false;
+    protected array|bool|int $allowAnonymous = false;
 
     /**
      * POST /actions/easy-layout/input/render-input
@@ -46,14 +45,14 @@ class InputController extends Controller
 
         $request = Craft::$app->getRequest();
 
-        $fieldId   = (int)$request->getRequiredBodyParam('fieldId');
+        $fieldId = (int)$request->getRequiredBodyParam('fieldId');
         $elementId = (int)$request->getRequiredBodyParam('elementId');
-        $siteId    = $request->getBodyParam('siteId') ? (int)$request->getBodyParam('siteId') : null;
+        $siteId = $request->getBodyParam('siteId') ? (int)$request->getBodyParam('siteId') : null;
         $namespace = $request->getBodyParam('namespace');
 
         $elementsService = Craft::$app->getElements();
-        $fieldsService   = Craft::$app->getFields();
-        $view            = Craft::$app->getView();
+        $fieldsService = Craft::$app->getFields();
+        $view = Craft::$app->getView();
 
         // Resolve the element (drafts & revisions supported by core resolver).
         // If $siteId is provided, prefer it; otherwise let Craft determine the site.
@@ -83,15 +82,15 @@ class InputController extends Controller
             // Important: get the field VALUE *from the element*, then ask the field to render its input.
             $value = $element->getFieldValue($field->handle);
 
-            // FieldInterface::getInputHtml($value, ?ElementInterface $element = null, bool $inline = false)
+            // FieldInterface::getInputHtml($value, ?ElementInterface $element)
             // is the canonical way to render a field’s input. (CP-only usage.) :contentReference[oaicite:3]{index=3}
-            $html = $field->getInputHtml($value, $element, false);
+            $html = $field->getInputHtml($value, $element);
         } catch (\Throwable $e) {
             // Always restore the namespace before bailing out.
             if ($oldNs !== null) {
                 $view->setNamespace($oldNs);
             }
-            Craft::error('[Easy Layout] render-input failed: '.$e->getMessage(), __METHOD__);
+            Craft::error('[Easy Layout] render-input failed: ' . $e->getMessage(), __METHOD__);
             return $this->asFailure(Craft::t('app', 'Couldn’t render the field input.'));
         }
 

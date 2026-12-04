@@ -1,4 +1,5 @@
 <?php
+
 namespace digitalejungle\crafteasylayout\services;
 
 use Craft;
@@ -6,9 +7,9 @@ use craft\base\Component;
 use craft\db\Query;
 use craft\elements\Entry;
 use craft\helpers\StringHelper;
+use DateTime;
 use digitalejungle\crafteasylayout\fields\EasyLayoutGridField;
 use digitalejungle\crafteasylayout\helpers\GridMath;
-use DateTime;
 
 /**
  * Reads and writes nested entries' grid widths, stored in their own table

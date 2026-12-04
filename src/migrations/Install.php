@@ -1,4 +1,5 @@
 <?php
+
 namespace digitalejungle\crafteasylayout\migrations;
 
 use craft\db\Migration;
