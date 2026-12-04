@@ -1,5 +1,9 @@
 # Release Notes for Easy Layout
 
+## 0.3.1 - 2026-12-04
+
+- Fixed a block's thumbnail image (e.g. an Image block's asset) overflowing its row when the thumbnail finished loading, or was lazily inserted by Craft, after the row height had already been fit — most noticeable in Live Preview, where the thumbnail is often already cached and loads before the row can react to it.
+
 ## 0.3.0 - 2026-12-04
 
 - Blocks can now be deleted from the grid, via a "Delete" item in each block's own action menu.

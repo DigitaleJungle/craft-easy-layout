@@ -83,11 +83,35 @@
 
     // A card thumbnail can still be loading when the above runs — its real
     // height isn't known until it loads, so re-fit once it does.
-    container.querySelectorAll('img').forEach((img) => {
-      if (!img.complete) {
+    const watchImg = (img) => {
+      // Late-inserted thumbnails (see the MutationObserver below) are often
+      // already cached from an earlier render of the same entry — by the
+      // time this runs, `img.complete` can already be true, and a 'load'
+      // listener would then never fire. Fit immediately for that case too.
+      if (img.complete) {
+        fitCellHeight(grid);
+      } else {
+        // 'error' too — a broken/missing thumbnail still replaces the empty
+        // placeholder with a (broken-image) box, which can change its size.
         img.addEventListener('load', () => fitCellHeight(grid), { once: true });
+        img.addEventListener('error', () => fitCellHeight(grid), { once: true });
       }
-    });
+    };
+    container.querySelectorAll('img').forEach(watchImg);
+
+    // Craft's own thumbnails start as an empty `.thumb` div and only grow an
+    // `<img>` once it lazily loads (Craft.ElementThumbLoader) — often after
+    // the querySelectorAll above already ran, so that image's eventual load
+    // never re-fit the row height. Catch those late arrivals too.
+    new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        mutation.addedNodes.forEach((node) => {
+          if (node.nodeType !== 1) return;
+          if (node.tagName === 'IMG') watchImg(node);
+          node.querySelectorAll('img').forEach(watchImg);
+        });
+      });
+    }).observe(container, { childList: true, subtree: true });
 
     // GridStack reasserts cellHeight-based sizing throughout a drag/resize,
     // not just at the end — redoing the fit on every tick (via 'change')
