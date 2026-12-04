@@ -6,6 +6,8 @@ use Craft;
 use craft\base\ElementInterface;
 use craft\base\FieldInterface;
 use craft\elements\Entry;
+use craft\errors\FieldNotFoundException;
+use craft\fieldlayoutelements\CustomField;
 use craft\web\Controller;
 use digitalejungle\crafteasylayout\fields\EasyLayoutGridField;
 use digitalejungle\crafteasylayout\helpers\GridMath;
@@ -62,12 +64,32 @@ class InputController extends Controller
         }
 
         $field = $fieldsService->getFieldById($fieldId);
-        if (!$field instanceof FieldInterface) {
+        // Matched by id, not handle — a layout can give a field its own
+        // per-layout handle override, which isFieldIncluded($handle) would
+        // then never match against the field's own global handle.
+        $isFieldInLayout = $element->getFieldLayout()?->isFieldIncluded(
+            function($layoutField) use ($fieldId) {
+                if (!$layoutField instanceof CustomField) {
+                    return false;
+                }
+                try {
+                    // A layout can hold a *different* field whose own reference
+                    // has gone stale (e.g. deleted outside the normal UI flow);
+                    // that must not fail this field's own lookup.
+                    return $layoutField->getField()->id === $fieldId;
+                } catch (FieldNotFoundException) {
+                    return false;
+                }
+            },
+        ) ?? false;
+        if (!$field instanceof FieldInterface || !$isFieldInLayout) {
             return $this->asFailure(Craft::t('app', 'Invalid field.'));
         }
 
-        if (!$elementsService->canView($element)) {
-            throw new ForbiddenHttpException('User is not authorized to view this element.');
+        // This renders the field's *input* (editable) HTML, not a read-only
+        // view — canSave, not canView, matches actionSaveLayout below.
+        if (!$elementsService->canSave($element)) {
+            throw new ForbiddenHttpException('User is not authorized to edit this element.');
         }
 
         // Temporarily adopt the current form’s input namespace (if supplied),

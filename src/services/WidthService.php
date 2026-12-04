@@ -148,6 +148,33 @@ class WidthService extends Component
         return $this->siblingsCache[$cacheKey];
     }
 
+    /**
+     * Whether this nested entry starts a fresh row (its y differs from the
+     * sibling right before it). Used by the template to know where to force
+     * Bootstrap's flex row to wrap, instead of tracking the previous y
+     * itself.
+     */
+    public function getBootstrapNewLine(int $entryId): bool
+    {
+        $entry = Craft::$app->getElements()->getElementById($entryId, Entry::class);
+        if (!$entry instanceof Entry) {
+            return false;
+        }
+
+        [$siblings, $siblingLayouts] = $this->getSiblingsAndLayouts($entry);
+        $y = $siblingLayouts[$entry->id]['y'] ?? 0;
+
+        $previousY = null;
+        foreach ($siblings as $sibling) {
+            if ($sibling->id === $entry->id) {
+                break;
+            }
+            $previousY = $siblingLayouts[$sibling->id]['y'] ?? 0;
+        }
+
+        return $previousY !== null && $previousY !== $y;
+    }
+
     public function setLayout(int $entryId, int $width, ?int $x, ?int $y = null): void
     {
         $now = (new DateTime())->format('Y-m-d H:i:s');

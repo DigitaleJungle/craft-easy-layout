@@ -196,6 +196,15 @@
       data: { fieldId, elementId: ownerId, siteId },
     }).then(({ data }) => {
       const $wrap = $grid.closest('.input');
+
+      // Garnish.DisclosureMenu moves its popup to a direct child of <body>
+      // as soon as it's built, not only while open — so $wrap.html() below
+      // never removes an old card's action menu. Tear each one down first,
+      // or every refresh (every add/delete/drag/resize) leaks one.
+      $wrap.find('[data-disclosure-trigger]').each((_, el) => {
+        $(el).data('disclosureMenu')?.$container.remove();
+      });
+
       $wrap.html(data.html);
       Craft.initUiElements($wrap);
       // No manual re-init here: the MutationObserver below picks up the
@@ -252,6 +261,14 @@
 
     $(document).on('click', '.easy-layout-delete-action', (ev) => {
       ev.preventDefault();
+
+      // Craft's own disclosuremenu.twig normally closes the menu itself, on
+      // the item's 'activate' event — but that's indirect (activate →
+      // setTimeout → hide), and it isn't reliably winning the race against
+      // ElementDeletionManager's blocking confirm() dialog. Close it the
+      // same way Craft does, just synchronously, instead of waiting for it.
+      $(ev.currentTarget).closest('.menu--disclosure').data('disclosureMenu')?.hide();
+
       const entryId = Number($(ev.currentTarget).data('entry-id'));
 
       // Found by entryId, not by the clicked button's DOM ancestry — Garnish

@@ -58,6 +58,7 @@ Scope: let editors drag-resize and drag-reposition nested entries inside an `Eas
 
 - `craft.easyLayout.getBootstrapClasses(entryId, breakpoint = 'md')` (Twig, via `LayoutVariable`) returns Bootstrap col/offset classes (e.g. `"col-md-6 offset-md-2"`), scaling the stored width/x from the field's own `gridSize` to Bootstrap's fixed 12-column grid. The offset reflects a genuine gap — how far `x` sits past the combined width of earlier blocks in the same row — not `x`'s raw absolute position.
 - `WidthService::getBootstrapClasses()` fetches all of an entry's siblings' layouts in a single batched query (`getLayoutsByEntryIds()`), not one query per sibling, since this runs once per rendered block.
+- `craft.easyLayout.getBootstrapNewLine(entryId)` (Twig, via `LayoutVariable`) returns whether this entry starts a fresh row (its `y` differs from the sibling right before it), so a template can force Bootstrap's flex row to wrap there instead of tracking the previous row's `y` itself.
 
 ## 7. Dead code removed (per earlier decision)
 

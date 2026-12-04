@@ -1,5 +1,13 @@
 # Release Notes for Easy Layout
 
+## 0.4.0 - 2026-12-04
+
+- Added `craft.easyLayout.getBootstrapNewLine(entryId)`, so a front-end template can tell when a block starts a fresh row without tracking the previous row's `y` itself.
+- Fixed re-rendering a grid's input to require edit permission on the element (`canSave`), not just view permission — it was rendering the editable form for users who could only view the entry.
+- Fixed re-rendering a grid's input to actually check that the requested field belongs to the element's field layout (matched by field ID, not handle), instead of only checking that the field ID exists at all.
+- Fixed the block action menu (e.g. "Delete") leaking an orphaned popup in the page on every grid refresh.
+- Fixed the delete confirmation dialog sometimes losing a race with its own action menu, which could leave the menu open after confirming.
+
 ## 0.3.1 - 2026-12-04
 
 - Fixed a block's thumbnail image (e.g. an Image block's asset) overflowing its row when the thumbnail finished loading, or was lazily inserted by Craft, after the row height had already been fit — most noticeable in Live Preview, where the thumbnail is often already cached and loads before the row can react to it.

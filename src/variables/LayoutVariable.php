@@ -27,4 +27,13 @@ class LayoutVariable
     {
         return EasyLayout::$plugin->widths->getY($entryId);
     }
+
+    /**
+     * Whether this nested entry starts a fresh row, so a template can
+     * insert a wrap before it without tracking the previous row itself.
+     */
+    public function getBootstrapNewLine(int $entryId): bool
+    {
+        return EasyLayout::$plugin->widths->getBootstrapNewLine($entryId);
+    }
 }
