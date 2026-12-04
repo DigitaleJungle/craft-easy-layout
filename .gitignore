@@ -8,3 +8,5 @@
 .vscode/
 .docs/
 .claude/
+.phpunit.result.cache
+composer.lock
