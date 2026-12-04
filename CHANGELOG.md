@@ -1,5 +1,11 @@
 # Release Notes for Easy Layout
 
+## 0.4.1 - 2026-12-04
+
+- Fixed `craft.easyLayout.getBootstrapClasses()` and `getBootstrapNewLine()` each re-fetching the same entry from the database on every call, instead of reusing the entry already loaded while fetching its row's siblings — on a front-end page with many blocks, this was doubling the database queries needed to render them.
+- Corrected the README's stated minimum Craft CMS version (5.0.0) to match what `composer.json` actually requires.
+- CI now also runs the code style check (`composer check-cs`) on every push and pull request.
+
 ## 0.4.0 - 2026-12-04
 
 - Added `craft.easyLayout.getBootstrapNewLine(entryId)`, so a front-end template can tell when a block starts a fresh row without tracking the previous row's `y` itself.

@@ -20,6 +20,9 @@ class WidthService extends Component
     /** Per-request cache of [siblings, layoutsByEntryId], keyed by "fieldId:ownerId:siteId". */
     private array $siblingsCache = [];
 
+    /** Per-request cache of resolved entries, keyed by entryId. */
+    private array $entryCache = [];
+
     public function getLayout(int $entryId): array
     {
         $row = (new Query())
@@ -77,7 +80,7 @@ class WidthService extends Component
      */
     public function getBootstrapClasses(int $entryId, string $breakpoint = 'md'): string
     {
-        $entry = Craft::$app->getElements()->getElementById($entryId, Entry::class);
+        $entry = $this->getEntry($entryId);
         if (!$entry instanceof Entry) {
             return '';
         }
@@ -137,6 +140,14 @@ class WidthService extends Component
                 ->orderBy(['sortOrder' => SORT_ASC])
                 ->all();
 
+            // getBootstrapClasses() and getBootstrapNewLine() are typically
+            // both called for every sibling in this same row right after —
+            // seed the entry cache so those calls reuse what's already
+            // loaded here instead of each re-fetching their own entry.
+            foreach ($siblings as $sibling) {
+                $this->entryCache[$sibling->id] = $sibling;
+            }
+
             $layouts = $this->getLayoutsByEntryIds(array_map(
                 static fn(Entry $sibling) => $sibling->id,
                 $siblings,
@@ -148,6 +159,16 @@ class WidthService extends Component
         return $this->siblingsCache[$cacheKey];
     }
 
+    /** Per-request memoized entry lookup, keyed by entryId. */
+    private function getEntry(int $entryId): ?Entry
+    {
+        if (!array_key_exists($entryId, $this->entryCache)) {
+            $this->entryCache[$entryId] = Craft::$app->getElements()->getElementById($entryId, Entry::class);
+        }
+
+        return $this->entryCache[$entryId];
+    }
+
     /**
      * Whether this nested entry starts a fresh row (its y differs from the
      * sibling right before it). Used by the template to know where to force
@@ -156,7 +177,7 @@ class WidthService extends Component
      */
     public function getBootstrapNewLine(int $entryId): bool
     {
-        $entry = Craft::$app->getElements()->getElementById($entryId, Entry::class);
+        $entry = $this->getEntry($entryId);
         if (!$entry instanceof Entry) {
             return false;
         }

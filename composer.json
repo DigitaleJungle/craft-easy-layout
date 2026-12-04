@@ -1,7 +1,7 @@
 {
   "name": "digitale-jungle/craft-easy-layout",
   "description": "Let editors drag, resize, and arrange nested entries on a visual grid.",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "type": "craft-plugin",
   "keywords": [
     "craft",
@@ -28,8 +28,8 @@
     "craftcms/cms": "^5.0.0"
   },
   "require-dev": {
-    "craftcms/ecs": "dev-main",
-    "craftcms/phpstan": "dev-main",
+    "craftcms/ecs": "dev-main#3823f989668e12a85ba681f8c7f3fd8488e23066",
+    "craftcms/phpstan": "dev-main#ea74f70557e8efeda2fba6e273d6567b333a9d90",
     "phpstan/phpstan": "^2.0",
     "phpunit/phpunit": "^10"
   },
