@@ -38,6 +38,11 @@ class WidthService extends Component
         ];
     }
 
+    public function getX(int $entryId): ?int
+    {
+        return $this->getLayout($entryId)['x'];
+    }
+
     public function getY(int $entryId): ?int
     {
         return $this->getLayout($entryId)['y'];

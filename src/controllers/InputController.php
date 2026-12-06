@@ -176,4 +176,95 @@ class InputController extends Controller
 
         return $this->asJson(['width' => $clampedWidth, 'x' => $clampedX, 'y' => $clampedY]);
     }
+
+    /**
+     * POST /actions/easy-layout/input/duplicate-block
+     *
+     * Copies a nested entry into a target Easy Layout Grid field — the same
+     * field/owner it's already in, for an in-place "Duplicate", or a sibling
+     * field on the same owner element, for "Clone to <field>". The copy keeps
+     * the source's width and lands in its own row after every existing block.
+     *
+     * Body params:
+     * - entryId: int (required) — the nested entry to copy
+     * - targetFieldId: int (required) — the Easy Layout Grid field to copy into
+     * - targetOwnerId: int (required) — the element that owns the target field
+     * - targetSiteId: int (optional) — site to resolve the target owner/entries in
+     */
+    public function actionDuplicateBlock(): Response
+    {
+        $this->requirePostRequest();
+        $this->requireAcceptsJson();
+
+        $request = Craft::$app->getRequest();
+        $entryId = (int)$request->getRequiredBodyParam('entryId');
+        $targetFieldId = (int)$request->getRequiredBodyParam('targetFieldId');
+        $targetOwnerId = (int)$request->getRequiredBodyParam('targetOwnerId');
+        $targetSiteId = $request->getBodyParam('targetSiteId') ? (int)$request->getBodyParam('targetSiteId') : null;
+
+        $targetField = Craft::$app->getFields()->getFieldById($targetFieldId);
+        if (!$targetField instanceof EasyLayoutGridField) {
+            return $this->asFailure(Craft::t('easy-layout', 'Invalid field.'));
+        }
+
+        // The source can be any nested entry — including one from a plain
+        // Matrix field being pasted into an Easy Layout Grid field for the
+        // first time. duplicateElement() below authorizes it against the
+        // TARGET field's own allowed entry types, but that alone would let
+        // anyone who can save the target copy content from a source entry
+        // they can't even view — canView() here matches the canCopy() check
+        // that's the only thing stopping that entry ID reaching the client
+        // in the first place.
+        $sourceEntry = Craft::$app->getElements()->getElementById($entryId, Entry::class, $targetSiteId);
+        if (!$sourceEntry instanceof Entry) {
+            return $this->asFailure(Craft::t('easy-layout', 'Invalid entry.'));
+        }
+        if (!Craft::$app->getElements()->canView($sourceEntry)) {
+            throw new ForbiddenHttpException('User is not authorized to view this entry.');
+        }
+
+        $targetOwner = Craft::$app->getElements()->getElementById($targetOwnerId, null, $targetSiteId);
+        if (!$targetOwner instanceof ElementInterface || !Craft::$app->getElements()->canSave($targetOwner)) {
+            throw new ForbiddenHttpException('User is not authorized to edit this element.');
+        }
+
+        try {
+            // Authorization is re-checked here against the TARGET field/owner
+            // (fieldId/ownerId are applied before canDuplicate()/canSave() run),
+            // which also catches the target's own Max Entries limit.
+            $newEntry = Craft::$app->getElements()->duplicateElement($sourceEntry, [
+                'fieldId' => $targetField->id,
+                'ownerId' => $targetOwnerId,
+                'primaryOwnerId' => $targetOwnerId,
+                'sortOrder' => null,
+            ], checkAuthorization: true);
+        } catch (\Throwable $e) {
+            Craft::error('[Easy Layout] duplicate-block failed: ' . $e->getMessage(), __METHOD__);
+            return $this->asFailure(Craft::t('easy-layout', 'Couldn’t duplicate the block.'));
+        }
+
+        // Land the copy in its own row after every existing block in the
+        // target field, keeping the source's width — the same placement a
+        // brand-new block gets (see the chip-click handler in EasyLayoutField.js).
+        $siblingIds = Entry::find()
+            ->fieldId($targetField->id)
+            ->ownerId($targetOwnerId)
+            ->siteId($targetSiteId ?? $targetOwner->siteId)
+            ->status(null)
+            ->ids();
+        $layouts = EasyLayout::$plugin->widths->getLayoutsByEntryIds($siblingIds);
+        $nextY = 0;
+        foreach ($layouts as $layout) {
+            $nextY = max($nextY, ($layout['y'] ?? 0) + 1);
+        }
+
+        $sourceWidth = EasyLayout::$plugin->widths->getLayout($sourceEntry->id)['width']
+            ?? $targetField->defaultWidth
+            ?? $targetField->gridSize;
+        $width = GridMath::clampWidth($sourceWidth, $targetField->minWidth, $targetField->gridSize);
+
+        EasyLayout::$plugin->widths->setLayout($newEntry->id, $width, 0, $nextY);
+
+        return $this->asJson(['entryId' => $newEntry->id]);
+    }
 }

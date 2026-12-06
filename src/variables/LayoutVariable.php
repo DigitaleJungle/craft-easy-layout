@@ -20,6 +20,15 @@ class LayoutVariable
     }
 
     /**
+     * Returns the grid column (x position) a nested entry was placed on
+     * within its row.
+     */
+    public function getX(int $entryId): ?int
+    {
+        return EasyLayout::$plugin->widths->getX($entryId);
+    }
+
+    /**
      * Returns the grid row (y position) a nested entry was placed on, so a
      * template can tell where one row ends and the next begins.
      */

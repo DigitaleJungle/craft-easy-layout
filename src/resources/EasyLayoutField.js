@@ -48,6 +48,58 @@
   // Exposed for tests/removeEmptyRows.test.js (plain Node, no browser globals).
   if (typeof module !== 'undefined') module.exports = { removeEmptyRows };
 
+  // True when the clipboard holds something this field can paste.
+  function canPasteElements(elementInfo) {
+    return elementInfo.length > 0 && elementInfo[0].type === 'craft\\elements\\Entry';
+  }
+
+  // A "Paste" button for this grid, using Craft's own copy/paste UI — the
+  // same clipboard its cards' built-in "Copy" action menu item writes to.
+  // Hidden until something's actually copied; its initial state is read
+  // straight from the clipboard (not left to the onCopyElements listener
+  // below) because that listener only fires its already-registered callback
+  // on a *new* copy — a button created later, e.g. after a refreshGrid(),
+  // would otherwise start hidden even with something already copied.
+  function createPasteButton(container, fieldId, ownerId, siteId) {
+    const $btn = Craft.ui.createPasteButton({ label: Craft.t('easy-layout', 'Paste') })
+      .addClass('easy-layout-paste-btn')
+      .toggleClass('hidden', !canPasteElements(Craft.cp.getCopiedElements()));
+
+    $btn.on('click', async () => {
+      // shortcut: only the first copied element is pasted — this field
+      // doesn't support multi-element copy/paste.
+      const source = Craft.cp.getCopiedElements()[0];
+      if (!source) return;
+
+      $btn.addClass('loading');
+      try {
+        await Craft.sendActionRequest('POST', 'easy-layout/input/duplicate-block', {
+          data: {
+            entryId: source.id,
+            targetFieldId: fieldId,
+            targetOwnerId: ownerId,
+            targetSiteId: siteId,
+          },
+        });
+        refreshGrid($(container));
+        Craft.Preview.refresh();
+      } catch (e) {
+        const msg = e?.response?.data?.message || Craft.t('app', 'Couldn’t paste the block.');
+        Craft.cp.displayError(msg);
+        console.error('EasyLayout paste failed:', e);
+      } finally {
+        $btn.removeClass('loading');
+      }
+    });
+
+    const $chips = $(container).next('.easy-layout-type-chips');
+    if ($chips.length) {
+      $chips.append($btn);
+    } else {
+      $(container).after($btn);
+    }
+  }
+
   function initGrid(container) {
     if (!container || container.dataset.gsInitialized) return;
     container.dataset.gsInitialized = '1';
@@ -185,6 +237,8 @@
         Craft.Preview.refresh();
       });
     });
+
+    createPasteButton(container, fieldId, ownerId, siteId);
   }
 
   function refreshGrid($grid) {
@@ -207,6 +261,10 @@
 
       $wrap.html(data.html);
       Craft.initUiElements($wrap);
+      // Card thumbnails are placeholder <div data-srcset> markup, not real
+      // <img> tags — Craft only turns them into images once handed to its
+      // thumb loader, which initUiElements() does not do on its own.
+      Craft.cp.elementThumbLoader.load($wrap);
       // No manual re-init here: the MutationObserver below picks up the
       // swapped-in markup, the same way it covers a slideout opening.
     }).catch((e) => {
@@ -286,6 +344,41 @@
           // over the (then empty) Preview/LivePreview instance lists.
           Craft.Preview.refresh();
         },
+      });
+    });
+
+    $(document).on('click', '.easy-layout-duplicate-action', (ev) => {
+      ev.preventDefault();
+      $(ev.currentTarget).closest('.menu--disclosure').data('disclosureMenu')?.hide();
+
+      const $btn = $(ev.currentTarget);
+      const entryId = Number($btn.data('entry-id'));
+      const targetFieldId = Number($btn.data('target-field-id'));
+      const targetOwnerId = Number($btn.data('target-owner-id'));
+      const targetSiteId = Number($btn.data('target-site-id'));
+
+      Craft.sendActionRequest('POST', 'easy-layout/input/duplicate-block', {
+        data: { entryId, targetFieldId, targetOwnerId, targetSiteId },
+      }).then(() => {
+        const $targetGrid = $(`.easy-layout-grid[data-field-id="${targetFieldId}"][data-owner-id="${targetOwnerId}"]`);
+        if ($targetGrid.length) refreshGrid($targetGrid);
+        Craft.Preview.refresh();
+      }).catch((e) => {
+        const msg = e?.response?.data?.message || Craft.t('app', 'Couldn’t duplicate the block.');
+        Craft.cp.displayError(msg);
+        console.error('EasyLayout duplicate failed:', e);
+      });
+    });
+
+    // Lets every grid's Paste button (see createPasteButton) show up as soon
+    // as something's copied, and hide again once it's cleared. Registered
+    // once for the page — not per grid/refresh, since Craft.cp.onCopyElements
+    // has no matching "off" and re-registering on every refresh would leak
+    // one more stale callback each time.
+    Craft.cp.onCopyElements((elementInfo) => {
+      const canPaste = canPasteElements(elementInfo);
+      document.querySelectorAll('.easy-layout-paste-btn').forEach((btn) => {
+        btn.classList.toggle('hidden', !canPaste);
       });
     });
 

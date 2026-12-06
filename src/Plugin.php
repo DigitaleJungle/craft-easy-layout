@@ -66,10 +66,11 @@ class Plugin extends BasePlugin
             }
         );
 
-        // 5. Add a "Delete" item to the card's own action menu for entries in
-        // this field. Craft's menu hides every destructive item by default
-        // (see Cp::componentActionMenu()), since most contexts offer delete
-        // elsewhere already — this field doesn't, so it opts back in.
+        // 5. Add "Duplicate" and "Delete" items to the card's own action menu
+        // for entries in this field. Craft's menu hides every destructive
+        // item by default (see Cp::componentActionMenu()), since most
+        // contexts offer delete elsewhere already — this field doesn't, so
+        // "Delete" opts back in.
         //
         // Scoped to EasyLayoutGridField::isRenderingCards(): this same event
         // also fires while Craft builds an entry's own full edit-screen menu,
@@ -82,24 +83,41 @@ class Plugin extends BasePlugin
             static function(DefineMenuItemsEvent $event) {
                 /** @var Entry $entry */
                 $entry = $event->sender;
-                if (
-                    !EasyLayoutGridField::isRenderingCards() ||
-                    !$entry->getField() instanceof EasyLayoutGridField ||
-                    !Craft::$app->getElements()->canDelete($entry)
-                ) {
+                $field = $entry->getField();
+                if (!EasyLayoutGridField::isRenderingCards() || !$field instanceof EasyLayoutGridField) {
                     return;
                 }
 
-                $event->items[] = [
-                    'icon' => 'trash',
-                    'label' => Craft::t('easy-layout', 'Delete'),
-                    'showInChips' => true,
-                    'destructive' => true,
-                    'attributes' => [
-                        'class' => ['easy-layout-delete-action'],
-                        'data' => ['entry-id' => (string)$entry->id],
-                    ],
-                ];
+                $elementsService = Craft::$app->getElements();
+
+                if ($elementsService->canDuplicate($entry)) {
+                    $event->items[] = [
+                        'icon' => 'duplicate',
+                        'label' => Craft::t('easy-layout', 'Duplicate'),
+                        'attributes' => [
+                            'class' => ['easy-layout-duplicate-action'],
+                            'data' => [
+                                'entry-id' => (string)$entry->id,
+                                'target-field-id' => (string)$field->id,
+                                'target-owner-id' => (string)$entry->getOwnerId(),
+                                'target-site-id' => (string)$entry->siteId,
+                            ],
+                        ],
+                    ];
+                }
+
+                if ($elementsService->canDelete($entry)) {
+                    $event->items[] = [
+                        'icon' => 'trash',
+                        'label' => Craft::t('easy-layout', 'Delete'),
+                        'showInChips' => true,
+                        'destructive' => true,
+                        'attributes' => [
+                            'class' => ['easy-layout-delete-action'],
+                            'data' => ['entry-id' => (string)$entry->id],
+                        ],
+                    ];
+                }
             }
         );
     }

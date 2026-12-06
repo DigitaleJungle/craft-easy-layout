@@ -13,3 +13,9 @@
     align-items:center;
     padding-top:5px;
 }
+
+.easy-layout-type-chips .easy-layout-paste-btn {
+    min-height:29px;
+    padding:0 10px;
+    font-size:12px;
+}

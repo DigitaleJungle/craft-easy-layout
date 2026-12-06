@@ -1,5 +1,12 @@
 # Release Notes for Easy Layout
 
+## 0.5.0 - 2026-12-06
+
+- Added a "Duplicate" item to a block's action menu, which copies it into its own field, right after the last existing block.
+- Added a "Paste" button to each grid, so a block copied from another grid (or another owner element) via Craft's own "Copy" action can be pasted into this one, keeping its original width.
+- Added `craft.easyLayout.getX(entryId)`, matching the existing `getY(entryId)`, so a template can read a block's raw column number.
+- Fully documented field setup and every `craft.easyLayout` template function in the README.
+
 ## 0.4.1 - 2026-12-04
 
 - Fixed `craft.easyLayout.getBootstrapClasses()` and `getBootstrapNewLine()` each re-fetching the same entry from the database on every call, instead of reusing the entry already loaded while fetching its row's siblings — on a front-end page with many blocks, this was doubling the database queries needed to render them.
