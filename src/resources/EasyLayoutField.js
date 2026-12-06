@@ -155,14 +155,23 @@
     // `<img>` once it lazily loads (Craft.ElementThumbLoader) — often after
     // the querySelectorAll above already ran, so that image's eventual load
     // never re-fit the row height. Catch those late arrivals too.
+    //
+    // Thumbnails aren't the only thing that can grow a card after our initial
+    // fit, though — Craft's own CP JS enhances a rendered card in place (e.g.
+    // wiring up its action-menu button, status badge), and a block type can
+    // put anything in a card body. Re-fit on *any* element arriving under the
+    // grid, not just images, so none of that goes uncaught.
     new MutationObserver((mutations) => {
+      let grew = false;
       mutations.forEach((mutation) => {
         mutation.addedNodes.forEach((node) => {
           if (node.nodeType !== 1) return;
+          grew = true;
           if (node.tagName === 'IMG') watchImg(node);
           node.querySelectorAll('img').forEach(watchImg);
         });
       });
+      if (grew) fitCellHeight(grid);
     }).observe(container, { childList: true, subtree: true });
 
     // GridStack reasserts cellHeight-based sizing throughout a drag/resize,

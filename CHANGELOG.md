@@ -1,5 +1,9 @@
 # Release Notes for Easy Layout
 
+## 0.5.1 - 2026-12-06
+
+- Fixed a block showing an internal scrollbar when its card grew after the row height was first fit for a reason other than a thumbnail image loading — e.g. Craft's own CP JS wiring up a card's action menu or status badge in place.
+
 ## 0.5.0 - 2026-12-06
 
 - Added a "Duplicate" item to a block's action menu, which copies it into its own field, right after the last existing block.
