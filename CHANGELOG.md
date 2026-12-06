@@ -1,5 +1,9 @@
 # Release Notes for Easy Layout
 
+## 1.0.1 - 2026-12-06
+
+- Fixed a scrollbar showing inside each block's card, caused by gridstack's own CSS outranking the plugin's override.
+
 ## 1.0.0 - 2026-12-06
 
 - First stable release.

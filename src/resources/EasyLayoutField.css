@@ -19,3 +19,8 @@
     padding:0 10px;
     font-size:12px;
 }
+
+/* gridstack's own rule (.grid-stack > .grid-stack-item > .grid-stack-item-content) outranks a 2-class selector; !important is needed to beat it */
+.easy-layout-grid .grid-stack-item-content {
+    overflow-y: hidden !important;
+}

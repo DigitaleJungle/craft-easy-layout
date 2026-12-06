@@ -1,7 +1,7 @@
 {
   "name": "digitale-jungle/craft-easy-layout",
   "description": "Let editors drag, resize, and arrange nested entries on a visual grid.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "craft-plugin",
   "keywords": [
     "craft",
