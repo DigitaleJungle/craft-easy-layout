@@ -1,5 +1,9 @@
 # Release Notes for Easy Layout
 
+## 1.0.0 - 2026-12-06
+
+- First stable release.
+
 ## 0.5.1 - 2026-12-06
 
 - Fixed a block showing an internal scrollbar when its card grew after the row height was first fit for a reason other than a thumbnail image loading — e.g. Craft's own CP JS wiring up a card's action menu or status badge in place.
